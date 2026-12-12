@@ -3,7 +3,7 @@ site_url: https://www.Brine2D.com/
 site_dir: site
 
 site_name: Brine2D
-site_description: A modern, high-performance 2D game engine for C# and .NET.
+site_description: Brine2D is a code-first 2D game engine for .NET 10, built on SDL3. If you know ASP.NET Core, you'll feel at home.
 site_author: CrazyPickle Studios
 
 repo_url: https://github.com/CrazyPickleStudios/Brine2D
