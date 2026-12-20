@@ -236,6 +236,7 @@ nav:
               - Overview: ui/index.md
               - UICanvas: ui/canvas.md
               - Positioning & Anchoring: ui/positioning.md
+              - Fluent Helpers: ui/fluent.md
               - Components:
                   - Quick Reference: ui/components.md
                   - Button: ui/button.md
@@ -273,6 +274,7 @@ nav:
 
   - What's New:
       - Overview: whats-new/index.md
+      - v1.2: whats-new/v-1.2.md
       - v1.1.1: whats-new/v-1.1.1.md
       - v1.1: whats-new/v-1.1.md
       - v1.0: whats-new/v-1.0.md

@@ -59,6 +59,16 @@ The rendered pixel color is `Tint × texture.color` with alpha `Tint.A × Alpha`
 img.SourceRect = new Rectangle(0, 0, 32, 32); // first 32×32 tile
 ```
 
+When `MaintainAspectRatio` is on, the aspect ratio and scale come from `SourceRect`, not the whole texture. A region cut from a larger sheet or [texture atlas](../rendering/texture-atlasing.md#using-regions) keeps its own proportions:
+
+```csharp
+var region = atlas.GetRegion("heart");
+var icon   = new UIImage(region.AtlasTexture, new Vector2(8, 8), new Vector2(24, 24))
+{
+	SourceRect = region.SourceRect,
+};
+```
+
 When an `Animator` is attached its current frame's source rect automatically overrides `SourceRect` each frame.
 
 ---

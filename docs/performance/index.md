@@ -115,8 +115,8 @@ graph TB
 
 ```csharp
 // 1. Reduce draw calls with texture atlasing
-var atlas = await AtlasBuilder.BuildAtlasAsync(Renderer, sprites);
-// Draw all sprites in 1-2 calls instead of hundreds
+var atlas = await _atlasBuilder.AddFolder("assets/sprites").BuildAsync(ct);
+// Sprites sharing an atlas texture batch into far fewer draw calls
 
 // 2. Optimize update loop
 protected override void OnUpdate(GameTime gameTime)
@@ -215,11 +215,12 @@ for (int i = 0; i < 100; i++)
 }
 
 // With atlas: 1-2 draw calls
-var atlas = await AtlasBuilder.BuildAtlasAsync(Renderer, _sprites);
-Renderer.DrawTexture(atlas.AtlasTexture, ...);  // All sprites in one call
+var atlas = await _atlasBuilder.AddFolder("assets/sprites").BuildAsync(ct);
+var region = atlas.GetRegion("sprite0");
+Renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect);  // Same texture, batched
 ```
 
-**Result:** 90-99% fewer draw calls, 10x+ better performance
+**Result:** far fewer texture switches and draw calls. Measure with your own scene to see the gain.
 
 [:octicons-arrow-right-24: Learn more: Texture Atlasing](../rendering/texture-atlasing.md)
 

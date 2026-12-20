@@ -16,7 +16,7 @@ Every UI component must implement `IUIComponent`:
 ```csharp
 public interface IUIComponent
 {
-    string?   Name     { get; }
+    string?   Name     { get; set; }
     Vector2   Position { get; set; }
     Vector2   Size     { get; set; }
     bool      Visible  { get; set; }

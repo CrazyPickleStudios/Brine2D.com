@@ -35,7 +35,7 @@ _canvas.Add(input);
 | `IsFocused` | `bool` | `false` | Read-only: whether the field has input focus |
 | `ReadOnly` | `bool` | `false` | Display only; navigation and Ctrl+C still work |
 | `IsPassword` | `bool` | `false` | Masks text with `MaskChar` |
-| `MaskChar` | `char` | `'●'` | Password mask character |
+| `MaskChar` | `char` | `'*'` | Password mask character |
 | `CharacterFilter` | `Func<char, bool>?` | `null` | Accept only characters where delegate returns `true` |
 | `CursorHeight` | `float` | `16` | Height of the cursor bar and selection highlight in pixels |
 | `UndoStackLimit` | `int` | `100` | Max undo steps; `0` = unlimited |

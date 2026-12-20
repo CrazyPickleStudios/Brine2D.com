@@ -105,7 +105,7 @@ var emailField = new UITextInput(...) { TabIndex = 1 };
 var submitBtn  = new UIButton(...)   { TabIndex = 2 };
 ```
 
-Lower values receive focus first. Components with the same `TabIndex` are ordered by add order (last added = focused first). The default value is `int.MaxValue`, which means non-tabbed components are visited last.
+Lower values receive focus first. Components with the same `TabIndex` are focused in the order they were added to the canvas (first added = focused first). The default value is `int.MaxValue`, which means non-tabbed components are visited last, in add order.
 
 ---
 

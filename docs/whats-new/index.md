@@ -11,11 +11,11 @@ Release history and version information for Brine2D.
 
 ## Latest Release
 
-### [v1.1.1](v-1.1.1.md) — 2026
+### [v1.2](v-1.2.md) — 2026
 
-Bug-fix release: the default camera now correctly matches the letterbox design resolution instead of the live window size.
+Fluent UI helpers, a native crash fix for continuous collision, correct texture atlas output, and a batch of rendering and UI fixes.
 
-[:octicons-arrow-right-24: Release notes](v-1.1.1.md)
+[:octicons-arrow-right-24: Release notes](v-1.2.md)
 
 ---
 
@@ -23,6 +23,7 @@ Bug-fix release: the default camera now correctly matches the letterbox design r
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
+| **[v1.2](v-1.2.md)** | 2026 | Fluent UI helpers, continuous collision crash fix, texture atlas fixes |
 | **[v1.1.1](v-1.1.1.md)** | 2026 | Fix: default camera respects letterbox design resolution |
 | **[v1.1](v-1.1.md)** | 2026 | Physics on by default, lazy sprite loading, letterbox effect |
 | **[v1.0](v-1.0.md)** | 2026 | Entity persistence, AOT serialization, Brine2D.Build, cross-platform CI |
@@ -33,12 +34,23 @@ Bug-fix release: the default camera now correctly matches the letterbox design r
 
 | Version | Status | .NET |
 |---------|--------|------|
-| **v1.1** | ✅ Latest (stable) | .NET 10 |
+| **v1.2** | ✅ Latest (stable) | .NET 10 |
+| **v1.1** | ⚠️ Maintenance | .NET 10 |
 | **v1.0** | ⚠️ Maintenance | .NET 10 |
 
 ---
 
 ## Breaking Changes Log
+
+### v1.2
+
+Small source and behavior changes, each fixing a bug found in real project use. See the [v1.2 release notes](v-1.2.md#behavior-changes) for details.
+
+- **`IUIComponent.Name`** now has a setter. Custom components implementing the interface must add `set`
+- **`ScrollView`** sizes itself to its content by default (`AutoFitContent = true`)
+- **`UITextInput.MaskChar`** defaults to `'*'` instead of `'●'`, which rendered as a missing glyph
+- **Tab order:** components with the same `TabIndex` are focused in the order they were added
+- **Default systems:** `ShapeRenderSystem` is now registered, so a new `EntityWorld` has eight
 
 ### v1.1
 

@@ -252,24 +252,15 @@ emitter.BlendMode        = BlendMode.Additive;
 ### Texture Atlasing
 
 ```csharp
-// Load individual textures
-var textures = new List<ITexture>();
-for (int i = 0; i < 10; i++)
-{
-    textures.Add(await _assets.GetOrLoadTextureAsync($"assets/sprite{i}.png", cancellationToken: ct));
-}
+// Build an atlas at runtime (inject ITextureAtlasBuilder)
+var atlas = await _atlasBuilder
+    .AddFolder("assets/sprites")
+    .WithPadding(2)
+    .BuildAsync(ct);
 
-// Build atlas at runtime
-var atlas = await AtlasBuilder.BuildAtlasAsync(
-    Renderer,
-    textures,
-    padding: 2,
-    maxSize: 2048
-);
-
-// Draw using atlas (1 draw call instead of 10!)
-var region = atlas.GetRegion(textures[0]);
-Renderer.DrawTexture(atlas.AtlasTexture, region.SourceRect, destRect);
+// Draw from the atlas (sprites in the same atlas batch together)
+var region = atlas.GetRegion("sprite0");
+Renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect);
 ```
 
 [:octicons-arrow-right-24: Full guide: Texture Atlasing](texture-atlasing.md)
@@ -292,8 +283,9 @@ for (int i = 0; i < 100; i++)
 }
 
 // ✅ Good - all sprites in one atlas, batched automatically
-var atlas = await AtlasBuilder.BuildAtlasAsync(Renderer, sprites);
-Renderer.DrawTexture(atlas.AtlasTexture, ...); // Batched!
+var atlas = await _atlasBuilder.AddFolder("assets/sprites").BuildAsync(ct);
+var region = atlas.GetRegion("sprite0");
+Renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect); // Batched!
 ```
 
 [:octicons-arrow-right-24: Learn more: Texture Atlasing](texture-atlasing.md)

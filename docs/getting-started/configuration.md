@@ -151,7 +151,7 @@ builder.ConfigureScene(world =>
 
 ### Exclude Default Systems
 
-Seven systems are registered into every scene by default: `SpriteRenderingSystem`, `AudioSystem`, `ParticleSystem`, `Box2DPhysicsSystem`, `AnimationSystem`, `CameraSystem`, and `DebugRenderer` (disabled by default). `ExcludeDefaultSystem<T>()` removes one project-wide, avoiding its construction cost entirely:
+Eight systems are registered into every scene by default: `SpriteRenderingSystem`, `ShapeRenderSystem`, `AudioSystem`, `ParticleSystem`, `Box2DPhysicsSystem`, `AnimationSystem`, `CameraSystem`, and `DebugRenderer` (disabled by default). `ExcludeDefaultSystem<T>()` removes one project-wide, avoiding its construction cost entirely:
 
 ```csharp
 builder.ExcludeDefaultSystem<ParticleSystem>();

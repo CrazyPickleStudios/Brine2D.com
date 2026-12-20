@@ -776,6 +776,9 @@ protected override void OnRender(GameTime gameTime)
 }
 ```
 
+!!! note "Switching cameras mid-frame"
+    Each draw call keeps the view-projection of the camera that was active when it was queued, and assigning `Renderer.Camera` flushes the batch that is open. Draws queued under one camera are therefore never drawn with another, so you can switch between a game camera, a minimap camera and `null` freely within a frame. Before 1.2 the matrix was read at flush time, so queued draws could pick up the wrong camera.
+
 ---
 
 ## Troubleshooting

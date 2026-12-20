@@ -5,9 +5,14 @@ description: Samples in Brine2D
 
 # Samples
 
-!!! note "Coming Soon"
-    This page is under construction. Check back with the next release.
+## Games
+### Space Shooter
+![Space Shooter gameplay](<gif>)
+A Galaga-inspired arcade shooter: formations, diving attacks,
+two-hit bosses and capture orbs that can steal your ship.
+[Source](<link to the demo folder>)
 
----
-
-**Ready to explore what's available now?** Check out the [Getting Started](../getting-started/quickstart.md) guide.
+## Feature sampler
+### FeatureDemos
+Small, unpolished scenes that each show one engine feature.
+[Overview and controls](feature-demos.md)

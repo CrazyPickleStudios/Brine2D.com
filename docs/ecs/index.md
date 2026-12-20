@@ -163,6 +163,7 @@ These systems are added to every scene automatically:
 | System | Pipeline | Order | Purpose |
 |--------|----------|-------|---------|
 | `SpriteRenderingSystem` | Render | 0 | Sprite batching and culling |
+| `ShapeRenderSystem` | Render | 0 | Rectangle, circle and line shape components, sorted by `Layer` and `OrderInLayer` |
 | `AudioSystem` | Update | 0 | Spatial audio processing |
 | `ParticleSystem` | Both | 250 / 100 | GPU-instanced particles |
 | `Box2DPhysicsSystem` | Fixed Update | 0 | Box2D physics simulation (no-op until bodies exist) |

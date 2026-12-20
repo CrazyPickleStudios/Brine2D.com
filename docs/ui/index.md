@@ -60,6 +60,7 @@ public class MenuScene : Scene
 |---|---|
 | **[UICanvas](canvas.md)** | DI setup, screen size, input layers, focus, find-by-name |
 | **[Positioning & Anchoring](positioning.md)** | UIAnchor, AnchorOffset, ZOrder, TabIndex |
+| **[Fluent Helpers](fluent.md)** | Chainable `Named`, `At`, `Sized`, `AddChild` and more |
 
 ### Components
 

@@ -63,10 +63,10 @@ The physics system runs at a fixed timestep. The step sequence each tick is:
 | Option | Default | Description |
 |--------|---------|-------------|
 | `Gravity` | `(0, 980)` | World gravity in pixels/s^2 |
-| `PixelsPerMeter` | `64` | Art-scale calibration (process-wide) |
+| `PixelsPerMeter` | `100` | Art-scale calibration (process-wide) |
 | `SubStepCount` | `4` | Box2D solver sub-steps per tick |
 | `SleepingEnabled` | `true` | Allow idle bodies to sleep |
-| `ContinuousEnabled` | `true` | CCD for fast-moving bodies |
+| `ContinuousEnabled` | `true` | CCD for fast-moving bodies. Safe to leave on since 1.2; earlier versions could crash on a fast body touching a static body |
 | `ContactHitEventThreshold` | `null` | Minimum approach speed for `OnCollisionHit` |
 | `RestitutionThreshold` | `null` | Minimum speed for bounce resolution |
 | `MaxLinearSpeed` | `null` | Cap on body linear speed |

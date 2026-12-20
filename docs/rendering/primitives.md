@@ -228,6 +228,36 @@ private void DrawLineGrid(int gridSize, Color gridColor)
 
 ---
 
+## Shape Components
+
+The calls above draw immediately from `OnRender`. To make a shape part of an entity instead, add a shape component and let `ShapeRenderSystem` (registered by default) draw it each frame. Use it for things like hitbox visuals, simple pickups, or prototype art.
+
+| Component | Properties |
+|-----------|------------|
+| `RectangleShapeComponent` | `Width`, `Height` |
+| `CircleShapeComponent` | `Radius` |
+| `LineShapeComponent` | `Start`, `End` |
+
+All of them share `FillColor`, `OutlineColor` (`null` = no outline), `OutlineThickness`, `Layer` and `OrderInLayer`:
+
+```csharp
+var pickup = World.CreateEntity("Pickup");
+pickup.AddComponent<TransformComponent>(t => t.Position = new Vector2(200, 120));
+pickup.AddComponent<CircleShapeComponent>(s =>
+{
+    s.Radius       = 10f;
+    s.FillColor    = Color.Yellow;
+    s.OutlineColor = Color.Black;
+    s.Layer        = 2;
+});
+```
+
+Shapes are sorted by `Layer`, then `OrderInLayer`, then entity id, so the draw order is the same every frame. Higher layers draw on top, the same scheme `SpriteComponent` uses.
+
+Don't need shape entities? Remove the system with `builder.ExcludeDefaultSystem<ShapeRenderSystem>()`.
+
+---
+
 ## Working with Colors
 
 ### Predefined Colors

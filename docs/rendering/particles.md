@@ -166,7 +166,7 @@ emitter.RenderLayer = 0;
 
 ### Textures
 
-Assign textures by setting `ParticleTexture` or `ParticleAtlasRegion` directly. Particle textures are loaded via `IAssetLoader` or `AtlasBuilder`; there is no `TexturePath` string on the component.
+Assign textures by setting `ParticleTexture` or `ParticleAtlasRegion` directly. Particle textures are loaded via `IAssetLoader` or [`ITextureAtlasBuilder`](texture-atlasing.md); there is no `TexturePath` string on the component.
 
 ```csharp
 // Single texture loaded via assets
@@ -174,15 +174,15 @@ var tex = await _assets.GetOrLoadTextureAsync("assets/particles/fire.png", cance
 emitter.ParticleTexture = tex;
 
 // Atlas region
-emitter.ParticleAtlasRegion = myAtlas["fire"];
+emitter.ParticleAtlasRegion = myAtlas.GetRegion("fire");
 
 // Animated frames distributed evenly over lifetime
 emitter.ParticleFrames = new[]
 {
-    myAtlas["fire_0"],
-    myAtlas["fire_1"],
-    myAtlas["fire_2"],
-    myAtlas["fire_3"],
+    myAtlas.GetRegion("fire_0"),
+    myAtlas.GetRegion("fire_1"),
+    myAtlas.GetRegion("fire_2"),
+    myAtlas.GetRegion("fire_3"),
 };
 ```
 
@@ -667,13 +667,14 @@ Particles use object pooling — there are **zero GC allocations** after warm-up
 ### Texture Atlasing
 
 ```csharp
-var atlas = await AtlasBuilder.BuildAtlasAsync(
-    _renderer, _assets,
-    new[] { "assets/particles/fire.png", "assets/particles/smoke.png" },
-    padding: 2, maxSize: 1024);
+var atlas = await _atlasBuilder
+    .AddTexture("assets/particles/fire.png")
+    .AddTexture("assets/particles/smoke.png")
+    .WithMaxSize(1024, 1024)
+    .BuildAsync(ct);
 
 var emitter = entity.GetComponent<ParticleEmitterComponent>();
-emitter.ParticleAtlasRegion = atlas["assets/particles/fire.png"];
+emitter.ParticleAtlasRegion = atlas.GetRegion("fire");
 ```
 
 ### Monitoring

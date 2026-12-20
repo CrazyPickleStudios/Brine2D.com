@@ -42,6 +42,8 @@ _sceneManager.LoadScene<GameScene>(
     new FadeTransition(duration: 2f, color: Color.White));
 ```
 
+Render systems you add in `OnEnter` are re-sorted by `RenderOrder` when they are committed on the scene's first update, even if the scene already rendered a frame during the fade. In versions before 1.2 those late systems were appended unsorted, so a background system could paint over sprites.
+
 ---
 
 ## The ISceneTransition Interface

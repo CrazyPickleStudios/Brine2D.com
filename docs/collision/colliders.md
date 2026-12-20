@@ -298,6 +298,8 @@ body.Teleport(new Vector2(100, 200));
 
 `Teleport` resets the kinematic previous-position record so no impulse is derived from the jump.
 
+On a kinematic body, `Teleport` also zeroes the body's velocity for that step. Kinematic velocity is derived from how far the transform moved, so a velocity left over from before the teleport would carry the body one step past its target.
+
 ---
 
 ## Related Topics

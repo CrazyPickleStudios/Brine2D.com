@@ -243,7 +243,7 @@ _ballVelocity = CollisionResponse.Bounce(_ballVelocity, penetration, 0.7f);
 - `FadeTransition` between scenes
 - Custom loading screens with progress bars
 - Async scene loading
-- Scene chaining (A ? B ? C ? A)
+- Scene chaining (A > B > C > A)
 - Transition customization (duration, color)
 
 **Controls:**
@@ -280,7 +280,7 @@ await _sceneManager.LoadSceneAsync<GameScene>(
 ### 5. UI Components Demo
 
 **What it demonstrates:**
-- **Complete UI library** - All 15+ components
+- **Complete UI library** - All 13+ components
 - Buttons, labels, text inputs
 - Sliders, checkboxes, radio buttons
 - Progress bars, dropdowns
@@ -443,7 +443,13 @@ FeatureDemos demonstrates complete service configuration:
 var builder = GameApplication.CreateBuilder(args);
 
 // Core services
-builder.Configure(options =>`n{`n    options.Window.Title = "Brine2D Feature Demos";`n    options.Window.Width = 1280;`n    options.Window.Height = 720;`n    options.Rendering.VSync = true;`n});
+builder.Configure(options =>
+    {
+        options.Window.Title = "Brine2D Feature Demos";
+        options.Window.Width = 1280;
+        options.Window.Height = 720;
+        options.Rendering.VSync = true;
+    });
 // ECS and systems
 // Register all demo scenes
 builder.AddScene<MainMenuScene>();
@@ -474,8 +480,6 @@ We recommend exploring the demos in this order:
 ---
 
 ## Using Demos as Templates
-
-The demo code is production-ready and designed to be copied:
 
 1. **Copy a scene class** - Use as a starting point
 2. **Modify for your game** - Change colors, sizes, behaviors

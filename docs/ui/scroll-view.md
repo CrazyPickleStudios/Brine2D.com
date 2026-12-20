@@ -22,12 +22,21 @@ _canvas.Add(sv);
 
 ## Content size
 
-You must tell the scroll view how large the content actually is. The scroll view does not measure its children: set `ContentHeight` and/or `ContentWidth` manually.
+By default (`AutoFitContent = true`) `ContentWidth` and `ContentHeight` follow the children: they grow to include each added child's `Position + Size` and are recalculated when a child is removed. Add children and the scrollable area is already correct.
+
+Set `AutoFitContent = false` to manage the size yourself, for example when children are not laid out at their final positions:
 
 ```csharp
-sv.ContentHeight = 800f;  // content is taller than the 300px view
-sv.ContentWidth  = 400f;  // same as view width = no horizontal scrolling
+sv.AutoFitContent = false;
+sv.ContentHeight  = 800f;  // content is taller than the 300px view
+sv.ContentWidth   = 400f;  // same as view width = no horizontal scrolling
 ```
+
+| Property | Type | Default | Description |
+|----------|------|---------|-------------|
+| `AutoFitContent` | `bool` | `true` | Keep `ContentWidth` and `ContentHeight` in sync with the children |
+| `ContentWidth` | `float` | `0` | Total content width. Set manually only when `AutoFitContent` is `false` |
+| `ContentHeight` | `float` | `0` | Total content height. Set manually only when `AutoFitContent` is `false` |
 
 ---
 
@@ -94,6 +103,7 @@ sv.BackgroundTextureTint   = Color.White;
 
 ```csharp
 sv.AddChild(component);
+sv.AddChildren(rows);      // many at once
 sv.RemoveChild(component);
 sv.ClearChildren();
 
@@ -101,6 +111,8 @@ IReadOnlyList<IUIComponent> kids = sv.GetChildren();
 ```
 
 Child `Position` is relative to the scroll view's top-left. The canvas applies `ScrollOffset` when hit-testing and rendering.
+
+`AddChildren` adds a whole batch and recalculates the content bounds once at the end. Prefer it when adding many children, such as the rows of a long list.
 
 ---
 
@@ -115,21 +127,21 @@ When the scroll view has focus, the arrow keys and Page Up/Down scroll the conte
 ```csharp
 var settingsScroll = new UIScrollView(new Vector2(20, 60), new Vector2(460, 340))
 {
-	ContentHeight = 600f,
 	ScrollSpeed   = 30f,
 	BackgroundColor = new Color(25, 25, 35, 230),
 };
 
+var rows = new List<IUIComponent>();
 float y = 8f;
 foreach (var setting in _settings.All)
 {
 	var row = BuildSettingRow(setting); // returns IUIComponent
 	row.Position = new Vector2(8, y);
-	settingsScroll.AddChild(row);
+	rows.Add(row);
 	y += row.Size.Y + 6f;
 }
 
-settingsScroll.ContentHeight = y + 8f; // fit to content
+settingsScroll.AddChildren(rows); // content height is fitted automatically
 _canvas.Add(settingsScroll);
 ```
 
@@ -141,14 +153,17 @@ When a `UIDropdown` inside a scroll view is opened, the canvas renders the expan
 
 ---
 
-## Choosing content size
+## Padding below the last child
 
-Because `UIScrollView` does not auto-measure its children, the typical pattern is to track the total layout height/width as you add children and set `ContentHeight`/`ContentWidth` afterward:
+Auto-fit sizes the content to the bottom-right edge of the furthest child, with no trailing padding. To leave space after the last child, turn auto-fit off and set the size from your own layout:
 
 ```csharp
+sv.AutoFitContent = false;
+
 float totalHeight = padding;
 foreach (var row in rows)
 {
+	row.Position = new Vector2(padding, totalHeight);
 	sv.AddChild(row);
 	totalHeight += row.Size.Y + spacing;
 }
