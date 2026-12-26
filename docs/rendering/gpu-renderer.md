@@ -45,7 +45,7 @@ graph TB
 | **SpriteBatcher** | Sorts and batches draw calls by texture, blend mode, and layer |
 | **SDL3StateManager** | Tracks GPU state (scissor, blend, pipeline) to minimize redundant calls |
 | **SDL3RenderTargetManager** | Manages render targets and the push/pop stack |
-| **SDL3TextRenderer** | Font atlas management and text layout |
+| **SDL3TextRenderer** | Text shaping, fallback fonts, layout and a shaped-text cache |
 
 **Rendering flow:**
 
@@ -246,7 +246,7 @@ Renderer.PopScissorRect();
 ```
 
 !!! note
-    Scissor rects are in **screen coordinates** and are not affected by camera transforms. Negative dimensions throw `ArgumentException`. The rect is clamped to the current render target (or viewport) bounds.
+    Scissor rects are in **screen coordinates** and are not affected by camera transforms. Negative dimensions throw `ArgumentException`. The rect is clamped to the current render target (or viewport) bounds. Under a fixed design resolution ([`AddLetterbox`](viewport.md)) it is clamped to the design size, and in the `OnRenderUI` phase it is mapped to output pixels and clamped to the window.
 
 ---
 
@@ -297,6 +297,8 @@ The default render layer is `128` and resets each frame.
 ---
 
 ## Text Rendering
+
+Text is shaped and rasterized by SDL_ttf's GPU text engine, so any script the font covers draws correctly, glyphs are crisp at every size, and plain text draws without allocating. See [Text & Unicode](text.md) for scripts, fallback fonts, emoji and IME.
 
 ### Basic Text
 
@@ -353,6 +355,10 @@ IFont customFont = await _assets.GetOrLoadFontAsync("assets/fonts/pixel.ttf", 16
 Renderer.SetDefaultFont(customFont);
 ```
 
+The built-in default font is Noto Sans, with Regular, Bold, Italic and Bold Italic faces embedded. `SetDefaultFont` also updates the fallback chain.
+
+To draw one string with a specific font without changing the default, set `TextRenderOptions.Font`. `TextRun.Font` does the same for a run in rich text.
+
 ---
 
 ### TextRenderOptions Reference
@@ -371,7 +377,7 @@ Renderer.SetDefaultFont(customFont);
 | `MarkupParser` | `null` | Custom markup parser |
 | `ShadowOffset` | `null` | Shadow offset (null = no shadow) |
 | `ShadowColor` | `(0,0,0,128)` | Shadow color |
-| `OutlineThickness` | `0f` | Outline width in pixels (0 = none) |
+| `OutlineThickness` | `0f` | Outline width in pixels (0 = none). Ignored before 1.3 |
 | `OutlineColor` | `Black` | Outline color |
 
 ---

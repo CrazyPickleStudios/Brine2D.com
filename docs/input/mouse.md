@@ -29,13 +29,31 @@ protected override void OnUpdate(GameTime gameTime)
 ## Mouse Position
 
 ```csharp
-// Absolute position in screen coordinates (top-left origin)
+// Absolute position (top-left origin). Window coordinates by default, design
+// coordinates when a fixed resolution is configured with AddLetterbox
 var pos = Input.MousePosition; // Vector2
 
 // Movement delta since last frame (useful for camera/look control)
 var delta = Input.MouseDelta; // Vector2
 _cameraAngle += delta.X * _sensitivity;
 ```
+
+### Fixed Resolution
+
+When the game uses a [fixed design resolution](../rendering/viewport.md), `MousePosition`, `MouseDelta`, `MouseMovedEvent` and the mouse button events are in design space, the same space you draw in. They work with `UICanvas` and `Camera2D.ScreenToWorld` at any window size without conversion.
+
+```csharp
+// Raw window position, regardless of the fixed resolution
+var window = Input.WindowMousePosition;
+
+// False when the cursor is over a letterbox or pillarbox bar
+if (Input.IsMouseInViewport)
+    HighlightTileAt(Input.MousePosition);
+```
+
+Without `AddLetterbox`, `WindowMousePosition` equals `MousePosition` and `IsMouseInViewport` is always `true`.
+
+To convert other window positions, use `IViewport.WindowToDesign`.
 
 ---
 

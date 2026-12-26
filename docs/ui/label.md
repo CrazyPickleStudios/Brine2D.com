@@ -25,6 +25,8 @@ _canvas.Add(label);
 
 `Size` is estimated at construction time and updated accurately on the first `Render` call.
 
+Labels draw any script the font covers, and characters the font lacks come from the fallback chain, including color emoji. `MaxWidth` wrapping understands CJK text. See [Text & Unicode](../rendering/text.md).
+
 ### Properties
 
 | Property | Type | Default | Description |

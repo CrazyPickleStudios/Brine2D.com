@@ -60,6 +60,10 @@ public interface ISceneTransition
 }
 ```
 
+Since 1.3, `Render` is called in the overlay phase, after scene post-processing and `OnRenderOverlay`, with `IRenderer.Camera` cleared. A fade drawn there is not grayscaled or blurred by a scene effect, and it covers the whole frame.
+
+`FadeTransition` covers `IRenderer.Width` x `Height`. Before 1.3 it used the camera viewport, or 1280x720 when there was none. A custom transition should size itself from `renderer.Width` and `renderer.Height` instead of reading `renderer.Camera`, which is null while it renders.
+
 ---
 
 ## Loading Screens

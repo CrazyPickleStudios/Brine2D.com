@@ -175,6 +175,8 @@ nav:
           - Sprites & Textures: rendering/sprites.md
           - Texture Atlasing: rendering/texture-atlasing.md
           - Post-Processing: rendering/post-processing.md
+          - Viewport & Virtual Resolution: rendering/viewport.md
+          - Text & Unicode: rendering/text.md
           - Cameras: rendering/cameras.md
           - Particles: rendering/particles.md
           - Drawing Primitives: rendering/primitives.md
@@ -274,6 +276,7 @@ nav:
 
   - What's New:
       - Overview: whats-new/index.md
+      - v1.3: whats-new/v-1.3.md
       - v1.2: whats-new/v-1.2.md
       - v1.1.1: whats-new/v-1.1.1.md
       - v1.1: whats-new/v-1.1.md

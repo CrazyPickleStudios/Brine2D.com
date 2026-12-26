@@ -54,6 +54,8 @@ _canvas.ScreenSize = new Vector2(1920, 1080);
 
 `ScreenSize` drives anchor resolution, dialog centering, and dropdown flip logic. If you used `AddUICanvas()` with an `IEventBus` this is handled automatically.
 
+Under a [fixed design resolution](../rendering/viewport.md) (`AddLetterbox`), `AutoResizeToWindow` keeps `ScreenSize` at the design size instead of following the window. Mouse input arrives in design coordinates, so the canvas needs no conversion at any window size.
+
 ---
 
 ## Adding and removing components

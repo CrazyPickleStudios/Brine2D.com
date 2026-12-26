@@ -199,12 +199,22 @@ sudo apt install libsdl3-dev
 sudo dnf install SDL3-devel
 ```
 
-### macOS
-
-Install SDL3 via Homebrew:
+Text shaping uses the system HarfBuzz and FreeType libraries. Most desktop distributions already have them, but install them if text fails to draw:
 
 ```sh
-brew install sdl3
+# Ubuntu/Debian
+sudo apt install libharfbuzz0b libfreetype6
+
+# Fedora
+sudo dnf install harfbuzz freetype
+```
+
+### macOS
+
+Install SDL3, HarfBuzz and FreeType via Homebrew:
+
+```sh
+brew install sdl3 harfbuzz freetype
 ```
 
 ---
@@ -322,8 +332,8 @@ FileNotFoundException: Could not find file 'assets/player.png'
 
 **Platform notes:**
 - **Windows**: Works out of the box
-- **Linux**: Requires SDL3 dev packages
-- **macOS**: Requires Homebrew SDL3
+- **Linux**: Requires SDL3 dev packages, plus HarfBuzz and FreeType
+- **macOS**: Requires Homebrew SDL3, HarfBuzz and FreeType
 
 ---
 

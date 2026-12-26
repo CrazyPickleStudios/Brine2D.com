@@ -64,6 +64,8 @@ public class RenderingScene : Scene
 | Guide | Description |
 |-------|-------------|
 | **[Cameras](cameras.md)** | Camera movement, zoom, and rotation | ⭐⭐ Intermediate |
+| **[Text & Unicode](text.md)** | Any script, fallback fonts, emoji, IME | ⭐⭐ Intermediate |
+| **[Viewport & Virtual Resolution](viewport.md)** | Fixed design resolution, scale modes, overlay and UI phases | ⭐⭐ Intermediate |
 | **[Texture Atlasing](texture-atlasing.md)** | Optimize draw calls with sprite packing | ⭐⭐ Intermediate |
 
 ### Advanced
@@ -127,12 +129,17 @@ sequenceDiagram
         S->>R: DrawRectangle(...)
         S->>R: DrawText(...)
         GL->>R: ApplyPostProcessing()
+        GL->>S: OnRenderOverlay(gameTime)
+        GL->>R: Scene transition (if any)
+        GL->>S: OnRenderUI(gameTime)
         GL->>R: EndFrame()
         R->>R: Present to screen
     end
 ```
 
 **Pattern:** Update game state, then render. The framework manages `BeginFrame` / `EndFrame` automatically. **`World.Render()` always runs before `Scene.OnRender()`** — every render system (sprites, particles, debug overlay) draws before your scene's own `OnRender` code, so anything you draw in `OnRender` layers on top of system output by default. This matters if you're doing a mid-frame render-target trick (e.g. a minimap): the target's push/pop state is reset at the start of `BeginFrame`, so any target you push must be popped within the same frame — see [Render Targets](gpu-renderer.md#render-targets) for the full pattern.
+
+`OnRenderOverlay` and `OnRenderUI` run after post-processing. Draw there for HUD and interface that scene effects should not touch. Both are no-ops unless you override them. Without a fixed design resolution, `OnRenderUI` behaves like `OnRenderOverlay`. See [Render Phases](viewport.md#render-phases).
 
 ---
 

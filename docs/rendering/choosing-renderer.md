@@ -62,7 +62,7 @@ builder.Configure(options =>
 |--------|-----------|-------|
 | `GPUDriver.Auto` | All | **Default** - SDL3 picks the best option |
 | `GPUDriver.Vulkan` | Windows, Linux, Android | Cross-platform, high performance |
-| `GPUDriver.D3D12` | Windows | Preferred on Windows 10+ |
+| `GPUDriver.D3D12` | Windows | Preferred on Windows 10+. Selecting it explicitly always failed before 1.3; `Auto` was not affected |
 | `GPUDriver.Metal` | macOS, iOS | Required on Apple platforms |
 
 ---
@@ -166,6 +166,10 @@ await game.RunAsync<GameScene>();
 | `Rendering.PreferredGPUDriver` | `Auto` | GPU backend selection |
 | `Rendering.TargetFPS` | `0` | Manual FPS cap (0 = use VSync / uncapped) |
 | `Rendering.MaxDeltaTimeMs` | `100` | Clamp frame delta to prevent runaway updates |
+| `Rendering.FallbackFontPaths` | empty | Fallback fonts for characters the default font lacks |
+| `Rendering.UseSystemFallbackFonts` | `true` | Also use fonts installed on the operating system |
+| `Rendering.Language` | `null` | BCP 47 language tag for shaping and regional CJK glyphs |
+| `Rendering.InlineImeComposition` | `true` | Draw IME composition inside text fields |
 
 ---
 

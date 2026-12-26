@@ -172,6 +172,28 @@ protected override void OnUpdate(GameTime gameTime)
     (held key) for expected text-editing behavior. They work regardless of whether text input
     mode is active.
 
+!!! warning
+    The buffer in this sample is a plain `string`, so `[..^1]` removes one UTF-16 code unit. An emoji or a letter with combining marks is more than one, and Backspace would leave half of it behind. `UITextInput` and `UITextArea` edit whole characters for you. If you build your own field, step back by a whole text element, for example with `StringInfo.GetTextElementEnumerator`.
+
+### IME Composition
+
+When the player types Chinese, Japanese or Korean, the input method builds each character in steps. `GetTextInput()` returns only confirmed text. The in-progress composition is available separately:
+
+```csharp
+string composing = Input.ImeComposition;        // empty when nothing is being composed
+int cursor       = Input.ImeCompositionCursor;  // UTF-16 code units into ImeComposition
+```
+
+Draw it underlined at the caret so the player sees what they are typing. `ImeComposition` is only filled while `RenderingOptions.InlineImeComposition` is `true` (the default). With it off, the operating system draws the composition and the candidate list.
+
+Tell the platform where the caret is, so the candidate window appears next to your text:
+
+```csharp
+Input.SetTextInputArea(new Rectangle(fieldX, fieldY, fieldWidth, fieldHeight), caretOffsetX);
+```
+
+The rectangle is in design coordinates under a fixed resolution. `UITextInput` and `UITextArea` do all of this automatically. See [Text & Unicode](../rendering/text.md#text-input-and-ime).
+
 ---
 
 ## Troubleshooting

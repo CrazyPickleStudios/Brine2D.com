@@ -118,7 +118,9 @@ When a slice carries a Aseprite `pivot` field, it is normalised by the original 
 
 When Aseprite's **Trim** export option is active, frames carry `spriteSourceSize` (the sub-rect of the original canvas covered by non-transparent pixels) and `sourceSize` (the full untrimmed canvas size).
 
-`AsepriteClipLoader` maps the trim offset to `SpriteFrame.DrawOffset` so that trimmed sprites render at the correct canvas-relative position. `AnimationSystem` applies `DrawOffset` to the entity's draw position each frame — you do not need to handle it manually.
+`AsepriteClipLoader` maps the trim offset to `SpriteFrame.DrawOffset` so that trimmed sprites render at the correct canvas-relative position. `AnimationSystem` writes `DrawOffset` to `SpriteComponent.FrameOffset` each frame, and the sprite is drawn at its position plus `Offset` plus `FrameOffset`. You do not need to handle it manually.
+
+`SpriteComponent.Offset` is yours. The animator never writes it, so you can use it to nudge a sprite without it being overwritten on the next frame. Before 1.3 the animator replaced `Offset` with the frame's `DrawOffset`.
 
 ---
 

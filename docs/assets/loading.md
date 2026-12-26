@@ -62,6 +62,8 @@ Renderer.SetDefaultFont(font);
 
 The `(path, size)` pair is the cache key - the same file at different sizes is cached separately.
 
+Brine2D embeds Noto Sans (Regular, Bold, Italic and Bold Italic) as the default font. To add bold and italic faces to a font you load yourself, or to cover scripts it lacks, see [Text & Unicode](../rendering/text.md).
+
 ---
 
 ## Releasing Assets

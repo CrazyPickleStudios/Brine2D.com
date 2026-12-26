@@ -25,7 +25,7 @@ var frame = new SpriteFrame(new Rectangle(0, 0, 32, 32), 0.08f); // explicit dur
 | `SourceRect` | `Rectangle` | — | Pixel region in the sprite sheet |
 | `Duration` | `float` | `0.1` | Seconds to display this frame (min 0.001) |
 | `Origin` | `Vector2` | `(0.5, 0.5)` | Normalised pivot point written to `SpriteComponent.Origin` |
-| `DrawOffset` | `Vector2` | `(0, 0)` | Canvas-space pixel offset; used by Aseprite trim to correct trimmed sprite positions |
+| `DrawOffset` | `Vector2` | `(0, 0)` | Canvas-space pixel offset; used by Aseprite trim to correct trimmed sprite positions. Written to `SpriteComponent.FrameOffset` |
 | `Tint` | `Color?` | `null` | Per-frame tint override (requires `AnimationLayerMask.Tint`) |
 | `FlipX` | `bool?` | `null` | Per-frame horizontal flip (requires `AnimationLayerMask.FlipX`) |
 | `FlipY` | `bool?` | `null` | Per-frame vertical flip (requires `AnimationLayerMask.FlipY`) |

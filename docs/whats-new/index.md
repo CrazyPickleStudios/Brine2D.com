@@ -11,11 +11,11 @@ Release history and version information for Brine2D.
 
 ## Latest Release
 
-### [v1.2](v-1.2.md) — 2026
+### [v1.3](v-1.3.md) — 2026
 
-Fluent UI helpers, a native crash fix for continuous collision, correct texture atlas output, and a batch of rendering and UI fixes.
+Full Unicode text with font fallback and color emoji, a fixed resolution viewport, overlay and native-resolution UI render phases, inline IME composition, and kinematic character fixes.
 
-[:octicons-arrow-right-24: Release notes](v-1.2.md)
+[:octicons-arrow-right-24: Release notes](v-1.3.md)
 
 ---
 
@@ -23,6 +23,7 @@ Fluent UI helpers, a native crash fix for continuous collision, correct texture 
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
+| **[v1.3](v-1.3.md)** | 2026 | Unicode text, font fallback, fixed resolution viewport, overlay and UI render phases |
 | **[v1.2](v-1.2.md)** | 2026 | Fluent UI helpers, continuous collision crash fix, texture atlas fixes |
 | **[v1.1.1](v-1.1.1.md)** | 2026 | Fix: default camera respects letterbox design resolution |
 | **[v1.1](v-1.1.md)** | 2026 | Physics on by default, lazy sprite loading, letterbox effect |
@@ -34,13 +35,27 @@ Fluent UI helpers, a native crash fix for continuous collision, correct texture 
 
 | Version | Status | .NET |
 |---------|--------|------|
-| **v1.2** | ✅ Latest (stable) | .NET 10 |
+| **v1.3** | ✅ Latest (stable) | .NET 10 |
+| **v1.2** | ⚠️ Maintenance | .NET 10 |
 | **v1.1** | ⚠️ Maintenance | .NET 10 |
 | **v1.0** | ⚠️ Maintenance | .NET 10 |
 
 ---
 
 ## Breaking Changes Log
+
+### v1.3
+
+Most changes apply only to projects that use `AddLetterbox`. See the [v1.3 release notes](v-1.3.md#behavior-changes) for details.
+
+- **Mouse input is in design space** under `AddLetterbox`. `MousePosition`, `MouseDelta` and the mouse events no longer report window coordinates. Use `WindowMousePosition` for the raw value
+- **`IRenderer.Width` and `Height`** report the design size under `AddLetterbox`
+- **Letterbox is the presentation step.** Drawing after `ApplyPostProcessing()` now lands on the design-resolution image instead of the swapchain. Use `OnRenderOverlay` or `OnRenderUI`
+- **Scene transitions** render in the overlay phase with the camera cleared. Custom `ISceneTransition` implementations should use `Renderer.Width` and `Height` instead of `Renderer.Camera`
+- **Default font** is Noto Sans instead of Roboto
+- **`UITextInput.MaxLength`** counts whole characters instead of UTF-16 code units, and `CharacterFilter` must accept every code unit of a character
+- **`SpriteComponent.Offset`** is no longer written by the animator. Per-frame `DrawOffset` goes to `FrameOffset`
+- **Deprecated:** `FontAtlas` and `FontGlyph`
 
 ### v1.2
 

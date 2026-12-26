@@ -181,6 +181,18 @@ character.MaxSpeed = 600f; // Clamp velocity magnitude before slide integration
 
 ---
 
+## Depenetration
+
+Shape casts ignore any shape they start inside. A character that ends up overlapping the floor would cast straight through it and fall. Before it moves, the character is pushed out of the overlap along the shortest axis.
+
+```csharp
+character.MaxDepenetration = 16f; // Default. Largest push in pixels; 0 disables it
+```
+
+In versions before 1.3 a character overlapping the floor by 2 px or more fell through it. Raise `MaxDepenetration` if your character can end up deeper than 16 px inside geometry, or set it to `0` if you resolve overlaps yourself.
+
+---
+
 ## Step Climbing
 
 ```csharp
@@ -231,6 +243,8 @@ animator.SetFloat("Speed", speed);
 character.EnableDebugLogging = true; // Emits per-tick trace output -- disable before shipping
 ```
 
+Logging only adds output. Before 1.3 the wall deflection ran inside a log argument, so movement differed with logging on or off. Both now move the character the same way.
+
 ---
 
 ## Summary
@@ -253,6 +267,7 @@ character.EnableDebugLogging = true; // Emits per-tick trace output -- disable b
 | `PushForce` | Impulse applied to dynamic bodies on contact |
 | `MaxSpeed` | Velocity magnitude cap before integration |
 | `StepHeight` | Auto step-up height in pixels |
+| `MaxDepenetration` | Largest push out of floor overlap in pixels (default 16, 0 disables) |
 | `MaxSlides` | Max deflection iterations per pre-step (default 3) |
 | `GetSlideCollisions()` | All contacts resolved last tick |
 | `LastMoveAndCollideHit` | Result of the last `MoveAndCollide` call |

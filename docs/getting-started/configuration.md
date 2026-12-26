@@ -74,6 +74,8 @@ builder.Configure(options =>
     options.Rendering.MaxDeltaTimeMs = 100;
     options.Rendering.MaxVerticesPerFrame = 50_000;
     options.Rendering.ClearColor = Color.FromArgb(255, 52, 78, 65);
+    options.Rendering.FallbackFontPaths.Add("assets/fonts/NotoSansJP-Regular.otf");
+    options.Rendering.Language = "ja";
 });
 ```
 
@@ -85,6 +87,12 @@ builder.Configure(options =>
 | `MaxDeltaTimeMs` | `int` | `100` | Max delta time per frame in ms |
 | `MaxVerticesPerFrame` | `int` | `50,000` | Vertex buffer capacity |
 | `ClearColor` | `Color` | Dark teal | Default screen clear color |
+| `FallbackFontPaths` | `List<string>` | empty | Fonts tried in order, before system fonts, for characters the default font lacks |
+| `UseSystemFallbackFonts` | `bool` | `true` | Also use fonts installed on the operating system as fallbacks |
+| `Language` | `string?` | `null` | BCP 47 tag (`ja`, `ko`, `zh-Hans`, `zh-Hant`) for shaping and regional CJK glyph forms |
+| `InlineImeComposition` | `bool` | `true` | Draw IME composition inside text fields instead of leaving it to the system |
+
+See [Text & Unicode](../rendering/text.md) for how the fallback chain works.
 
 ---
 

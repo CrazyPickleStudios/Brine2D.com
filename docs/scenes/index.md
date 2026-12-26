@@ -51,6 +51,8 @@ stateDiagram-v2
 | **4. Update** | `OnUpdate(gameTime)` | Game logic, input handling | Main |
 | **4b. FixedUpdate** | `OnFixedUpdate(fixedTime)` | Deterministic simulation (0+ times/frame) | Main |
 | **4c. Render** | `OnRender(gameTime)` | Draw overlays/HUD (after ECS renders) | Main |
+| **4d. Render overlay** | `OnRenderOverlay(gameTime)` | Draw HUD and debug text after scene post-processing | Main |
+| **4e. Render UI** | `OnRenderUI(gameTime)` | Draw interface at native window resolution under a fixed design resolution | Main |
 | **5. Exit** | `OnExit()` | Main-thread cleanup (stop audio, etc.) | Main |
 | **6. Unload** | `OnUnloadAsync(ct)` | Async cleanup | Background |
 
@@ -96,6 +98,11 @@ The `SceneManager` handles frame management and ECS execution automatically each
 5. Manages `BeginFrame`/`EndFrame`
 6. Calls `world.Render(renderer)` - runs all render systems, then behaviors
 7. Calls `scene.OnRender(gameTime)` - your overlays on top
+8. Applies post-processing
+9. Calls `scene.OnRenderOverlay(gameTime)`, then renders any active scene transition
+10. Calls `scene.OnRenderUI(gameTime)`
+
+`OnRenderOverlay` and `OnRenderUI` are empty by default. They draw after post-processing, so scene effects such as grayscale do not touch them. See [Render Phases](../rendering/viewport.md#render-phases).
 
 **You never call:** `world.Update()`, `world.Render()`, `renderer.BeginFrame()`, `renderer.EndFrame()`
 

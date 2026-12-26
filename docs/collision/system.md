@@ -37,6 +37,8 @@ protected override void OnLoadAsync(IEntityWorld world)
 }
 ```
 
+`Box2DDebugDrawSystem` uses the renderer's camera. Its own `Camera` property is only used when the renderer has none, such as in `OnRenderOverlay`, where the camera is cleared. Before 1.3 the camera could be applied twice and offset the shapes.
+
 `PhysicsWorld` is scoped -- each scene gets its own instance, created and disposed automatically.
 
 ---
@@ -69,7 +71,9 @@ The physics system runs at a fixed timestep. The step sequence each tick is:
 | `ContinuousEnabled` | `true` | CCD for fast-moving bodies. Safe to leave on since 1.2; earlier versions could crash on a fast body touching a static body |
 | `ContactHitEventThreshold` | `null` | Minimum approach speed for `OnCollisionHit` |
 | `RestitutionThreshold` | `null` | Minimum speed for bounce resolution |
-| `MaxLinearSpeed` | `null` | Cap on body linear speed |
+| `MaxLinearSpeed` | `null` | Cap on body linear speed. Read it back from `PhysicsWorld.MaxLinearSpeed` |
+
+Moving a kinematic body by setting its `TransformComponent` derives a velocity from the distance travelled. If that velocity would exceed `MaxLinearSpeed`, Box2D would clamp it and the body would stop short of the target, so since 1.3 the body is placed directly at the new position instead.
 
 ---
 

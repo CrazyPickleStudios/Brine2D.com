@@ -11,7 +11,7 @@ Learn by example! The Brine2D samples demonstrate real-world usage of the engine
 
 **Location:** `samples/FeatureDemos/`  
 **Difficulty:** Beginner to Advanced  
-**Topics Covered:** ECS Queries, Particles, Collision, Scene Transitions, UI, Manual Control
+**Topics Covered:** ECS Queries, Particles, Collision, Scene Transitions, UI, Manual Control, Viewport and Render Phases
 
 The FeatureDemos project is an interactive showcase of Brine2D's major features. Run the project to see a **menu-driven demo selector** where you can explore each feature independently.
 
@@ -87,6 +87,7 @@ graph TD
 | **Scene Transitions** | Smooth scene changes | FadeTransition, loading screens, async loading | Transitions |
 | **UI Components** | Complete UI showcase | All 15+ components, tooltips, dialogs, tabs | UI |
 | **Manual Control** | Power user features | Opt-out of automatic execution, custom pipelines | Advanced |
+| **Letterbox** | Fixed resolution viewport | Scale modes, scale filter, overlay and UI render phases, design-space mouse | Rendering |
 
 ---
 
@@ -385,6 +386,49 @@ See [Lifecycle Hooks Guide](../guides/scenes/lifecycle-hooks.md) for full docume
 
 ---
 
+### 7. Letterbox Demo
+
+**What it demonstrates:**
+- A fixed 1280x720 design resolution that fits any window size
+- Scale modes (`Fit`, `IntegerFit`, `Stretch`, `Fill`) and filters (`Linear`, `Nearest`), changed at runtime through `IViewport`
+- Scene post-processing: grayscale applies to the game but not to the overlay
+- The overlay phase (`OnRenderOverlay`, scaled with the game image) next to the UI phase (`OnRenderUI`, sharp at native resolution)
+- Design-space mouse input, `WindowMousePosition` and `IsMouseInViewport`
+
+**Controls:**
+- **M** - Cycle the scale mode
+- **N** - Toggle the scale filter between `Linear` and `Nearest`
+- **G** - Toggle scene grayscale
+- **ESC** - Return to menu
+
+**Key Code:**
+
+```csharp
+// Program.cs
+builder.Services.AddLetterbox(1280, 720);
+builder.Services.AddGrayscaleEffect(1280, 720, enabled: false);
+
+// LetterboxDemoScene
+if (Input.IsKeyPressed(Key.M))
+    _viewport.ScaleMode = (ViewportScaleMode)(((int)_viewport.ScaleMode + 1) % 4);
+
+protected override void OnRenderOverlay(GameTime gameTime)
+{
+    // Drawn into the design image: not grayscaled, scaled with the game
+}
+
+protected override void OnRenderUI(GameTime gameTime)
+{
+    // Drawn at native resolution: stays sharp at any window size
+    if (Input.IsMouseInViewport)
+        DrawCrosshair(Input.MousePosition);
+}
+```
+
+Resize the window while it runs. The white border marks the design resolution and should never be clipped or stretched. See [Viewport & Virtual Resolution](../rendering/viewport.md).
+
+---
+
 ## Project Structure
 
 ```
@@ -404,6 +448,8 @@ FeatureDemos/
 ¦   ¦   +-- SceneC.cs              # Chain scene C
 ¦   +-- UI/
 ¦   ¦   +-- UIDemoScene.cs         # Complete UI showcase
+¦   +-- Rendering/
+¦   ¦   +-- LetterboxDemoScene.cs  # Viewport, scale modes, render phases
 ¦   +-- Advanced/
 ¦       +-- ManualControlScene.cs  # Power user demo
 +-- Program.cs                      # Entry point

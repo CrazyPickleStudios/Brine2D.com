@@ -200,6 +200,8 @@ style K fill:#4a2d4a,stroke:#c586c0,stroke-width:2px,color:#fff
 style L fill:#264f78,stroke:#4fc1ff,stroke-width:2px,color:#fff
 ```
 
+Since 1.3 the render step has more stages than the diagram shows. In order, a frame runs `World.Render` and `OnRender`, scene post-processing, `OnRenderOverlay` plus any scene transition, `OnRenderUI`, and then `EndFrame`. `OnRenderOverlay` and `OnRenderUI` draw after post-processing, and under a fixed design resolution `OnRenderUI` draws at the window's native resolution. See [Render Phases](../rendering/viewport.md#render-phases).
+
 ---
 
 ### Phase 5: Frame Limiting

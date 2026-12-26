@@ -12,6 +12,17 @@ Brine2D provides two editable text controls:
 
 Both support text selection, clipboard operations, undo/redo, character filtering, and read-only mode. Both implement `IUIComponent` and `IAnchoredUIComponent`.
 
+### Unicode and IME
+
+Both fields edit whole characters. Arrow keys, Backspace, Delete, click placement, selection, undo and password masking treat an emoji, a surrogate pair or a letter with combining marks as one unit.
+
+- `MaxLength` counts those units, not UTF-16 code units. A limit of 10 allows ten visible characters.
+- `CharacterFilter` is called per `char`, and a character is accepted only when the filter accepts every code unit in it. A filter that rejects surrogates rejects emoji.
+
+While an input method is composing Chinese, Japanese or Korean text, the field draws the composition underlined at the caret, with the caret inside it. The candidate list is drawn by the operating system, next to the caret. Set `RenderingOptions.InlineImeComposition` to `false` to have the system draw the composition too.
+
+The composition is not part of `Text` until the player confirms it. Ctrl+Arrow word movement breaks at whitespace only. See [Text & Unicode](../rendering/text.md#text-input-and-ime).
+
 ---
 
 ## UITextInput
@@ -29,7 +40,7 @@ _canvas.Add(input);
 |----------|------|---------|-------------|
 | `Text` | `string` | `""` | Current text value |
 | `Placeholder` | `string` | `"Enter text..."` | Shown when empty |
-| `MaxLength` | `int` | `0` | Max character count; `0` = unlimited |
+| `MaxLength` | `int` | `0` | Max character count (whole characters, not UTF-16 code units); `0` = unlimited |
 | `CursorPosition` | `int` | `0` | Cursor position as a character index |
 | `Font` | `IFont?` | `null` | Custom font |
 | `IsFocused` | `bool` | `false` | Read-only: whether the field has input focus |
@@ -128,7 +139,7 @@ _canvas.Add(area);
 |----------|------|---------|-------------|
 | `Text` | `string` | `""` | Current text (`'\n'` as line separator) |
 | `Placeholder` | `string` | `"Enter text..."` | Shown when empty and unfocused |
-| `MaxLength` | `int` | `0` | Max character count; `0` = unlimited |
+| `MaxLength` | `int` | `0` | Max character count (whole characters, not UTF-16 code units); `0` = unlimited |
 | `CursorPosition` | `int` | `0` | Cursor as a character index into `Text` |
 | `Font` | `IFont?` | `null` | Custom font |
 | `LineHeight` | `float` | `20` | Pixel height of each text line |
