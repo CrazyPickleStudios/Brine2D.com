@@ -131,9 +131,12 @@ All optional:
 
 ## Incremental Builds
 
-The generation target uses MSBuild `Inputs`/`Outputs`; it only runs when a file in your assets folder is newer than the generated `.cs` file.
+The generation target runs on every build and rewrites the generated `.cs` file only when its content would change. Adding, deleting, renaming or copying an asset is always picked up, whatever the file's timestamp, and when nothing changed the generated file is left untouched so compilation stays incremental.
 
 Visual Studio's Fast Up-to-Date Check also has full visibility into the assets folder via `UpToDateCheckInput`/`UpToDateCheckBuilt` items, so adding, removing, or renaming an asset reliably triggers regeneration on the next build — no manual `obj`/`bin` clean required.
+
+!!! note "Before Brine2D.Build 1.2.2"
+    Earlier versions compared file timestamps, so a copied file that kept an old timestamp, a deleted file, or a renamed file could leave a stale generated file and fail the build with errors about missing constants. Upgrade, or delete `Brine2D.Assets.generated.cs` in `obj/`.
 
 ---
 
