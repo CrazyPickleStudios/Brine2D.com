@@ -7,6 +7,8 @@ description: Paddle-and-ball demo built with Brine2D
 
 Clear the bricks with a bouncing ball, keep it in play with the paddle, and survive as many levels as you can. A good first demo to read.
 
+![Brick Breaker being played](../images/samples/brick-breaker.gif){ loading=lazy }
+
 [:octicons-mark-github-16: View the source](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/BrickBreaker)
 
 ## Running the Demo
@@ -23,7 +25,7 @@ dotnet run --project BrickBreaker
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Move | Left / Right or A / D | Left stick |
+| Move | Left / Right or A / D | D-pad or left stick |
 | Launch the ball | Space | A |
 | Pause | P | Start |
 | Start or play again | Enter or Space | A or Start |

@@ -7,6 +7,8 @@ description: Grid-based Snake demo built with Brine2D
 
 Steer the snake around the grid, eat the animals, and don't hit a wall or yourself. The snake speeds up as it eats, and your best score is saved between runs.
 
+![Snake being played](../images/samples/snake.gif){ loading=lazy }
+
 [:octicons-mark-github-16: View the source](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/Snake)
 
 ## Running the Demo
@@ -23,7 +25,7 @@ dotnet run --project Snake
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Steer | Arrow keys or WASD | D-pad |
+| Steer | Arrow keys or WASD | D-pad or left stick |
 | Pause | P | Start |
 | Start or play again | Enter or Space | A or Start |
 | Back to title, then quit | Esc | Back |

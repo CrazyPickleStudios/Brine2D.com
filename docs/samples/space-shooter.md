@@ -7,6 +7,8 @@ description: Galaga-inspired arcade shooter built with Brine2D
 
 A Galaga-inspired arcade shooter with enemy formations, diving attacks, two-hit bosses and capture orbs that can steal your ship. The largest of the demo games.
 
+![Space Shooter being played](../images/samples/space-shooter.gif){ loading=lazy }
+
 [:octicons-mark-github-16: View the source](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/SpaceShooter)
 
 ## Running the Demo
@@ -23,7 +25,7 @@ dotnet run --project SpaceShooter
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Move | Left / Right | Left stick |
+| Move | Left / Right or A / D | D-pad or left stick |
 | Fire | Space | A |
 | Start or play again | Enter or Space | A or Start |
 | Pause | P | Start |

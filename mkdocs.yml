@@ -293,9 +293,14 @@ nav:
       - Overview: samples/index.md
       - Brick Breaker: samples/brick-breaker.md
       - Snake: samples/snake.md
+      - Crate Expectations: samples/crate-expectations.md
+      - Off the Hook: samples/off-the-hook.md
+      - Rock Bottom: samples/rock-bottom.md
+      - Sandbox Siege: samples/sandbox-siege.md
+      - Jump Start: samples/jump-start.md
       - Space Rocks: samples/space-rocks.md
       - Space Shooter: samples/space-shooter.md
-      - FeatureDemos: samples/feature-demos.md
+      - Feature Demos: samples/feature-demos.md
       - Animation Demo: samples/animation-demo.md
 
   - Building from Source: contributing/building.md

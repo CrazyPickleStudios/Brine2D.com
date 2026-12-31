@@ -1,9 +1,9 @@
 ---
-title: Samples Overview
+title: Feature Demos
 description: Complete working examples demonstrating Brine2D features
 ---
 
-# Samples
+# Feature Demos
 
 The engine repository ships a `FeatureDemos` project that bundles twelve small demos behind a menu. Each demo shows one area of the engine and is meant to be read as well as run. For full game examples see the [Samples index](index.md).
 

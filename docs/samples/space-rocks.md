@@ -7,6 +7,8 @@ description: Rock-shooter demo built with Brine2D
 
 A classic rock shooter: rotate, thrust and blast your way through waves of drifting rocks while a saucer takes pot-shots at you.
 
+![Space Rocks being played](../images/samples/space-rocks.gif){ loading=lazy }
+
 [:octicons-mark-github-16: View the source](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/SpaceRocks)
 
 ## Running the Demo
@@ -23,7 +25,7 @@ dotnet run --project SpaceRocks
 
 | Action | Keyboard | Gamepad |
 |---|---|---|
-| Turn | Left / Right or A / D | Left stick |
+| Turn | Left / Right or A / D | D-pad or left stick |
 | Thrust | Up or W | A |
 | Fire | Space | X |
 | Start or play again | Enter or Space | A or Start |

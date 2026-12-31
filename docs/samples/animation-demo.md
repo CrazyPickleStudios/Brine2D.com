@@ -5,7 +5,7 @@ description: Where to see Brine2D animation in a running game
 
 # Animation Demo
 
-There is no standalone animation demo. The animation system is used in the Jump Start platformer, in the [Brine2D-Demos](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/JumpStart) repository.
+There is no standalone animation demo. The animation system is used in the [Jump Start](jump-start.md) platformer, in the [Brine2D-Demos](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/JumpStart) repository.
 
 ## What Jump Start Shows
 

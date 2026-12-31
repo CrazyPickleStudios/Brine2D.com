@@ -215,7 +215,7 @@ You'll feel right at home:
 
 - **[Tutorials](../tutorials/index.md)** - Step-by-step learning paths
 - **[Fundamentals](../fundamentals/scenes.md)** - Deep architectural knowledge
-- **[Samples](../samples/feature-demos.md)** - Working example projects
+- **[Samples](../samples/index.md)** - Complete demo games and feature examples
 
 ### External Resources
 
