@@ -24,9 +24,9 @@ It is also opinionated. It is built around dependency injection and an ECS, and 
 
 Windows is fully tested. macOS and Linux build and test clean in CI. Community runtime testing and bug reports are welcome to close out any platform-specific rough edges.
 
-### Mobile and Console Targets
+### Web, Android and iOS
 
-Mobile (iOS, Android) and additional console targets are planned but not scheduled, and depend on SDL3 platform availability.
+Web, Android and iOS support are planned, in no particular order, with no set date or target release. Additional console targets are also planned but not scheduled, and depend on SDL3 platform availability.
 
 ## After 2.0
 
