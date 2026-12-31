@@ -46,6 +46,11 @@ builder.Configure(options =>
 | `Language` | `null` | A BCP 47 tag such as `ja`, `ko`, `zh-Hans` or `zh-Hant`. Sets the shaping language and puts the matching system CJK font first, so shared Han characters use the regional glyph forms |
 | `InlineImeComposition` | `true` | Draw the input method's in-progress composition inside text fields. See [IME](#ime-composition) |
 
+A relative path in `FallbackFontPaths` resolves against `AssetOptions.BasePath`, which defaults to `AppContext.BaseDirectory`, so it finds fonts copied to the output folder whatever the working directory is. A rooted path is used as given.
+
+!!! note "Changed in 2.0"
+	Relative fallback font paths used to resolve against the working directory. A game that relied on that must copy its fonts to the output folder or set `AssetOptions.BasePath`.
+
 `IRenderer.SetDefaultFont` updates the fallback chain along with the default font.
 
 !!! tip "Bundling fonts"
@@ -116,6 +121,14 @@ Renderer.DrawText("Boss Fight", 100, 100, new TextRenderOptions
 ```
 
 Before 1.3 these properties had no effect.
+
+---
+
+## Text Metrics
+
+`IRenderer.GetTextMetrics(TextRenderOptions)` returns a `TextMetrics` with the font's `Ascent`, `CapHeight` and `LineHeight` in pixels at the size in the options. It returns `null` from a renderer that cannot measure fonts, and `CapHeight` is zero when the font does not report one.
+
+`TextMetrics.CapCenteredTop(centerY)` gives the top of a single line that puts the middle of the capital letters at `centerY`. [Buttons](../ui/button.md) and [labels](../ui/label.md) use it to centre text on the capitals instead of the line box.
 
 ---
 

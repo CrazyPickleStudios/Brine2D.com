@@ -31,7 +31,10 @@ Controls that implement `IAnchoredUIComponent` expose two extra properties:
 | `Anchor` | `UIAnchor` | `TopLeft` | Which point on the screen this component is relative to |
 | `AnchorOffset` | `Vector2` | `(0, 0)` | Pixel offset added to the resolved anchor origin |
 
-At render time the canvas resolves `Position = anchorOrigin + AnchorOffset`.
+At render time the canvas resolves `Position = anchorOrigin + AnchorOffset`. The anchor origin is size-aware: it takes the component's own `Size` into account, so a `BottomRight` component has its bottom-right corner on the screen corner and a `MiddleCenter` component is centred, with no compensating offset. A label that sizes itself to its text is measured just before its anchor is resolved, so changing `Text` re-centres it on the same frame. Stack panels and grids measure their children before laying them out, and an anchored stack or grid is placed from its current content.
+
+!!! note "Size-compensating offsets"
+	Older code often used a negative `AnchorOffset` equal to the component's size to keep centred or right-aligned components on screen. That compensation is now applied for you. If a component sits too far up or left, remove the size-compensating part of its `AnchorOffset`.
 
 Most built-in controls implement `IAnchoredUIComponent`. Check the component's page to confirm.
 
@@ -60,24 +63,27 @@ The button stays 20 px from the bottom-right corner regardless of screen size as
 
 ## Anchor origin reference
 
-| Anchor | Screen origin |
-|--------|---------------|
-| `TopLeft` | `(0, 0)` |
-| `TopCenter` | `(width / 2, 0)` |
-| `TopRight` | `(width, 0)` |
-| `MiddleLeft` | `(0, height / 2)` |
-| `MiddleCenter` | `(width / 2, height / 2)` |
-| `MiddleRight` | `(width, height / 2)` |
-| `BottomLeft` | `(0, height)` |
-| `BottomCenter` | `(width / 2, height)` |
-| `BottomRight` | `(width, height)` |
+The table gives the resolved top-left of a component of size `(w, h)` on a screen of `width` x `height`, before `AnchorOffset` is added.
 
-**Tip:** `AnchorOffset` is added to the origin. To place a 120×36 button in the dead centre of the screen:
+| Anchor | Resolved top-left |
+|--------|-------------------|
+| `TopLeft` | `(0, 0)` |
+| `TopCenter` | `((width - w) / 2, 0)` |
+| `TopRight` | `(width - w, 0)` |
+| `MiddleLeft` | `(0, (height - h) / 2)` |
+| `MiddleCenter` | `((width - w) / 2, (height - h) / 2)` |
+| `MiddleRight` | `(width - w, (height - h) / 2)` |
+| `BottomLeft` | `(0, height - h)` |
+| `BottomCenter` | `((width - w) / 2, height - h)` |
+| `BottomRight` | `(width - w, height - h)` |
+
+**Tip:** `AnchorOffset` is a plain offset from that point. To place a 120×36 button in the dead centre of the screen, set the anchor and leave the offset at zero:
 
 ```csharp
-btn.Anchor       = UIAnchor.MiddleCenter;
-btn.AnchorOffset = new Vector2(-60, -18); // half of width / height
+btn.Anchor = UIAnchor.MiddleCenter;
 ```
+
+To nudge it 40 px down from the centre, use `AnchorOffset = new Vector2(0, 40)`.
 
 ---
 
@@ -107,6 +113,9 @@ var submitBtn  = new UIButton(...)   { TabIndex = 2 };
 
 Lower values receive focus first. Components with the same `TabIndex` are focused in the order they were added to the canvas (first added = focused first). The default value is `int.MaxValue`, which means non-tabbed components are visited last, in add order.
 
+To leave a control out of the order entirely, set `Focusable = false`. It is skipped by Tab and the D-pad but still works with the mouse.
+
+
 ---
 
 ## Size
@@ -118,4 +127,4 @@ var slider = new UISlider(new Vector2(100, 300), new Vector2(200, 20));
 // position = (100, 300), size = (200, 20)
 ```
 
-`UILabel` and `UICheckbox` recalculate their own `Size` during the first `Render` call based on text metrics and the active font, so you typically do not need to set `Size` on them manually.
+`UILabel` and `UICheckbox` recalculate their own `Size` during `Render` based on text metrics and the active font, so you typically do not need to set `Size` on them manually. Setting `Size` on a `UILabel` turns it into a fixed box, which is what label alignment works inside. See [Label & Rich Text](label.md).

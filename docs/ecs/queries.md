@@ -137,10 +137,10 @@ World.Query().ForEach(entity => Console.WriteLine(entity.Name));
 World.Query().With<HealthComponent>().ForEach<HealthComponent>(
 	(entity, health) => health.HP -= 10);
 
-// Entity + 2 components
-World.Query().With<TransformComponent>().With<VelocityComponent>()
-	.ForEach<TransformComponent, VelocityComponent>(
-		(entity, t, v) => t.Position += v.Value * dt);
+// Entity + 2 components (DriftComponent is a custom component with a Vector2 Velocity)
+World.Query().With<TransformComponent>().With<DriftComponent>()
+	.ForEach<TransformComponent, DriftComponent>(
+		(entity, t, drift) => t.Translate(drift.Velocity * dt));
 
 // Up to 4 components supported
 ```
@@ -167,13 +167,13 @@ Cached queries store the matching entity set and only rebuild when a structural 
 Create in `OnStart`, store as a field, dispose in `Dispose`:
 
 ```csharp
-public class MovementSystem : UpdateSystemBase
+public class DriftSystem : UpdateSystemBase
 {
-	private CachedEntityQuery<TransformComponent, VelocityComponent>? _query;
+	private CachedEntityQuery<TransformComponent, DriftComponent>? _query;
 
 	public override void OnStart(IEntityWorld world)
 	{
-		_query = world.CreateCachedQuery<TransformComponent, VelocityComponent>()
+		_query = world.CreateCachedQuery<TransformComponent, DriftComponent>()
 			.WithTag("Movable")
 			.OnlyEnabled()
 			.Build();
@@ -181,9 +181,9 @@ public class MovementSystem : UpdateSystemBase
 
 	public override void Update(IEntityWorld world, GameTime gameTime)
 	{
-		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-		_query!.ForEach((entity, transform, velocity) =>
-			transform.Position += velocity.Value * dt);
+		float dt = (float)gameTime.DeltaTime;
+		_query!.ForEach((entity, transform, drift) =>
+			transform.Translate(drift.Velocity * dt));
 	}
 
 	protected override void Dispose(bool disposing)

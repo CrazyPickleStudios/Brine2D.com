@@ -34,8 +34,8 @@ public class GameScene : Scene
 
 | Guide | Description |
 |-------|-------------|
-| **[Loading Assets](loading.md)** | Direct loading, caching, and releasing |
-| **[Asset Manifests](manifests.md)** | Parallel preloading with typed manifests |
+| **[Loading Assets](loading.md)** | Direct loading, asset paths, caching, and releasing |
+| **[Asset Manifests](manifests.md)** | Parallel preloading with typed manifests, including texture atlases |
 | **[Brine2D.Build](build-package.md)** | Compile-time asset path generation |
 
 ---
@@ -52,6 +52,10 @@ The single service for all asset types:
 | `GetOrLoadSoundAsync(path, ct)` | `ISoundEffect` | Sound effects (.wav, .mp3, .flac, .aac) |
 | `GetOrLoadMusicAsync(path, ct)` | `IMusic` | Music (.ogg) |
 | `GetOrLoadFontAsync(path, size, ct)` | `IFont` | Fonts (.ttf, .otf) |
+
+### Asset Paths
+
+Relative paths resolve against `AssetOptions.BasePath`, which defaults to the folder the game runs from (the build output folder), not the working directory. Rooted paths are used as given. See [Asset Paths](loading.md#asset-paths).
 
 ### Caching
 
@@ -74,7 +78,7 @@ For advanced scenarios, assets use reference counting:
 
 ## Project Setup
 
-Ensure your assets are copied to the output directory:
+Relative asset paths are looked up in the output directory, so your assets must be copied there:
 
 ```xml
 <!-- In your .csproj -->
@@ -84,6 +88,8 @@ Ensure your assets are copied to the output directory:
   </None>
 </ItemGroup>
 ```
+
+To keep content in a different folder, set `builder.Configure(o => o.Assets.BasePath = "Content")`. A relative `BasePath` is resolved against the output directory.
 
 Recommended folder structure:
 

@@ -43,7 +43,7 @@ sequenceDiagram
 
 ## Prerequisites
 
-- ✅ [Quick Start](../../getting-started/quickstart.md) - Basic scene setup
+- ✅ [Quick Start](../getting-started/quickstart.md) - Basic scene setup
 - ✅ Basic C# knowledge
 
 ---
@@ -64,9 +64,6 @@ public class DrawingScene : Scene
     }
 }
 ```
-
-!!! tip "Manual Control Available"
-    Need manual control? Set `EnableAutomaticFrameManagement = false` in your scene. See [Lifecycle Hooks](../scenes/lifecycle-hooks.md).
 
 ---
 
@@ -435,13 +432,11 @@ public class PrimitivesDemo : Scene
 
 ## See It In Action
 
-Check out the **Collision Demo** in FeatureDemos to see `DrawLine` used for velocity vectors!
+Check out the **Scissor Rects** demo in FeatureDemos, which draws filled circles, circle outlines, rectangle outlines and lines.
 
 ```bash
-cd samples/FeatureDemos
-dotnet run
-# Select "Collision Detection" from the menu
-# Press F2 to toggle velocity vectors
+dotnet run --project samples/FeatureDemos
+# Select "Scissor Rects" from the menu
 ```
 
 ---
@@ -553,7 +548,7 @@ if (IsVisible(entity))
 
     See primitives in action
 
-    [:octicons-arrow-right-24: View Demos](../../samples/index.md)
+    [:octicons-arrow-right-24: View Demos](../samples/index.md)
 
 </div>
 

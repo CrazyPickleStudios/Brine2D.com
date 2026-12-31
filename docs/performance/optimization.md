@@ -119,34 +119,33 @@ protected override void OnUpdate(GameTime gameTime)
 Brine2D's cached queries eliminate allocations in hot paths:
 
 ```csharp
-public class MovementSystem : ECSSystem
+// A game-specific component. The engine has no built-in velocity component.
+public class DriftComponent : Component
 {
-    private readonly IEntityWorld _world;
-    private readonly CachedQuery<TransformComponent, VelocityComponent> _movingEntities;
-    
-    public MovementSystem(IEntityWorld world)
+    public Vector2 Velocity { get; set; }
+}
+
+public class DriftSystem : UpdateSystemBase
+{
+    private CachedEntityQuery<TransformComponent, DriftComponent>? _drifters;
+
+    public override void Update(IEntityWorld world, GameTime gameTime)
     {
-        _world = world;
-        
-        // Create cached query once (setup cost)
-        _movingEntities = world.CreateCachedQuery<TransformComponent, VelocityComponent>();
-    }
-    
-    public override void Update(GameTime gameTime)
-    {
+        // Build the query once, then reuse it every frame
+        _drifters ??= world.CreateCachedQuery<TransformComponent, DriftComponent>().Build();
+
         var deltaTime = (float)gameTime.DeltaTime;
-        
-        // ✅ Zero allocation per frame!
-        foreach (var entity in _movingEntities.Execute())
+
+        // ✅ Zero allocation per frame
+        foreach (var (entity, transform, drift) in _drifters)
         {
-            var transform = entity.GetComponent<TransformComponent>();
-            var velocity = entity.GetComponent<VelocityComponent>();
-            
-            transform.Position += velocity.Velocity * deltaTime;
+            transform.Position += drift.Velocity * deltaTime;
         }
     }
 }
 ```
+
+Register the system with `world.AddSystem<DriftSystem>()`. If a system owns a cached query, dispose the query in the system's `Dispose` so the world can release it.
 
 **When to Use:**
 - Hot paths (every frame)
@@ -154,9 +153,9 @@ public class MovementSystem : ECSSystem
 - Frequently executed queries
 
 **Limitations:**
-- Up to 3 component types
-- No complex predicates
-- Automatically invalidated on entity/component changes
+- Up to 5 component types
+- The builder filters by tag, radius, bounds and a `Where` predicate on the entity, not on component values
+- Rebuilt automatically when entities or components change
 
 ---
 
@@ -208,134 +207,76 @@ var weakEnemies = World.Query()
 Brine2D's particle system uses object pooling automatically:
 
 ```csharp
-// ParticleEmitterComponent uses ObjectPool<Particle> internally
+// ParticleSystem keeps its particles in a pool
 var emitter = entity.AddComponent<ParticleEmitterComponent>();
 emitter.MaxParticles = 200;
 emitter.EmissionRate = 50f;
 
-// Particles are Get() from pool on spawn, Return() on death
-// Zero allocation per particle!
-```
-
-**Under the Hood:**
-
-```csharp
-public class ParticleEmitterComponent : Component
-{
-    private readonly ObjectPool<Particle> _particlePool;
-    
-    public ParticleEmitterComponent()
-    {
-        // Pool created once
-        _particlePool = new ObjectPool<Particle>(
-            createFunc: () => new Particle(),
-            resetAction: p => p.Reset(),
-            maxSize: MaxParticles
-        );
-    }
-    
-    private void EmitParticle()
-    {
-        var particle = _particlePool.Get(); // Reuse existing particle
-        // Configure particle...
-        _particles.Add(particle);
-    }
-    
-    private void UpdateParticle(Particle particle)
-    {
-        if (particle.IsExpired)
-        {
-            _particlePool.Return(particle); // Return to pool
-        }
-    }
-}
+// Particles come from the pool on spawn and go back when they die
 ```
 
 ---
 
 ### Custom Object Pools
 
-Create your own pools for frequently spawned objects:
+Brine2D registers the .NET `ObjectPoolProvider` from `Microsoft.Extensions.ObjectPool`. Types that implement `IPoolable` can use `PoolableObjectPolicy<T>`, which calls `Reset()` when an object is returned:
 
 ```csharp
-using Brine2D.Core.Pooling;
+using Brine2D.Pooling;
+using Microsoft.Extensions.ObjectPool;
 
-public class BulletPool
+public class HitSpark : IPoolable
 {
-    private readonly ObjectPool<Entity> _pool;
-    private readonly IEntityWorld _world;
-    
-    public BulletPool(IEntityWorld world, int maxSize = 100)
+    public Vector2 Position;
+    public float TimeLeft;
+
+    public void Reset()
     {
-        _world = world;
-        
-        _pool = new ObjectPool<Entity>(
-            createFunc: CreateBullet,
-            resetAction: ResetBullet,
-            maxSize: maxSize
-        );
+        Position = Vector2.Zero;
+        TimeLeft = 0f;
     }
-    
-    private Entity CreateBullet()
+}
+
+public class SparkEffects
+{
+    private readonly ObjectPool<HitSpark> _pool;
+    private readonly List<HitSpark> _active = new(capacity: 64);
+
+    public SparkEffects(ObjectPoolProvider provider)
     {
-        var bullet = _world.CreateEntity("Bullet");
-        bullet.AddComponent<TransformComponent>();
-        bullet.AddComponent<VelocityComponent>();
-        bullet.AddComponent<SpriteComponent>();
-        bullet.AddComponent<BulletComponent>();
-        bullet.IsActive = false; // Start disabled
-        
-        return bullet;
+        _pool = provider.Create(new PoolableObjectPolicy<HitSpark>());
     }
-    
-    private void ResetBullet(Entity bullet)
+
+    public void Spawn(Vector2 position)
     {
-        bullet.IsActive = false;
-        bullet.GetComponent<TransformComponent>().Position = Vector2.Zero;
-        bullet.GetComponent<VelocityComponent>().Velocity = Vector2.Zero;
+        var spark = _pool.Get();
+        spark.Position = position;
+        spark.TimeLeft = 0.25f;
+        _active.Add(spark);
     }
-    
-    public Entity SpawnBullet(Vector2 position, Vector2 velocity)
+
+    public void Update(float deltaTime)
     {
-        var bullet = _pool.Get();
-        
-        bullet.IsActive = true;
-        bullet.GetComponent<TransformComponent>().Position = position;
-        bullet.GetComponent<VelocityComponent>().Velocity = velocity;
-        
-        return bullet;
-    }
-    
-    public void DespawnBullet(Entity bullet)
-    {
-        _pool.Return(bullet);
+        for (int i = _active.Count - 1; i >= 0; i--)
+        {
+            _active[i].TimeLeft -= deltaTime;
+            if (_active[i].TimeLeft <= 0f)
+            {
+                _pool.Return(_active[i]);
+                _active.RemoveAt(i);
+            }
+        }
     }
 }
 ```
 
-**Usage:**
+Register `SparkEffects` with `AddSingleton` or `AddScoped` and inject it where you need it.
+
+Entities are owned by the scene's world, so pool plain data objects like the one above. For bullets and other entities that spawn often, a common approach is to create them once and toggle `IsActive` instead of creating and destroying them:
 
 ```csharp
-public class WeaponSystem : ECSSystem
-{
-    private readonly BulletPool _bulletPool;
-    
-    public WeaponSystem(IEntityWorld world)
-    {
-        _bulletPool = new BulletPool(world, maxSize: 100);
-    }
-    
-    public void FireWeapon(Vector2 position, Vector2 direction)
-    {
-        // ✅ Zero allocation - bullet is pooled!
-        var bullet = _bulletPool.SpawnBullet(position, direction * 500f);
-    }
-    
-    public void OnBulletHit(Entity bullet)
-    {
-        _bulletPool.DespawnBullet(bullet); // Return to pool
-    }
-}
+bullet.IsActive = false; // park it
+bullet.IsActive = true;  // reuse it
 ```
 
 ---
@@ -711,7 +652,8 @@ Use the [Performance Monitor](monitoring.md) to identify real bottlenecks.
 ✅ **Use cached queries in systems**
 
 ```csharp
-private readonly CachedQuery<T1, T2> _query = world.CreateCachedQuery<T1, T2>();
+private CachedEntityQuery<T1, T2>? _query;
+// in Update: _query ??= world.CreateCachedQuery<T1, T2>().Build();
 ```
 
 ✅ **Pool frequently spawned objects**

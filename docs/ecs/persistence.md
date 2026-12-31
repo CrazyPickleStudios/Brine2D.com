@@ -14,6 +14,8 @@ Brine2D ships two serializers that can save and restore an entire entity world â
 
 Both produce the same JSON format and expose the same API surface.
 
+These serializers save entity worlds. For settings, progress and other game data that is not part of a world, see [Save Data](../fundamentals/save-data.md).
+
 ---
 
 ## EntitySerializer

@@ -57,7 +57,7 @@ That's it. `TilemapSystem` loads textures asynchronously and renders all `Tilema
 | Feature | Notes |
 |---------|-------|
 | Map format | Tiled JSON (`.tmj`) — orthogonal, fixed-size only |
-| Tilesets | Embedded or external (`.tsj`); single-image only |
+| Tilesets | Embedded or external (`.tsj`); single-image sheets and collections of images |
 | Tile data | CSV, base64 (uncompressed, zlib, gzip, zstd) |
 | Layer types | Tile layers, object groups, image layers, group layers |
 | Group layers | Flattened automatically; visibility/opacity/tint/offset/parallax inherited |
@@ -107,7 +107,7 @@ That's it. `TilemapSystem` loads textures asynchronously and renders all `Tilema
 
 ### External tilesets
 
-If you use an external tileset (`.tsj`), it must be present at the path Tiled recorded, relative to the `.tmj`. Brine2D resolves paths relative to the map file at load time.
+If you use an external tileset (`.tsj`), it must be present at the path Tiled recorded, relative to the `.tmj`. Brine2D resolves tileset and tileset image paths relative to the map file at load time. The map path you pass to `LoadAsync` is resolved against the asset base path, which is the build output folder unless you set `AssetOptions.BasePath`. See [Loading Tilemaps](loading.md#where-paths-resolve).
 
 ---
 

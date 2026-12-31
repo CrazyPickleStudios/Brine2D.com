@@ -18,20 +18,19 @@ services.AddPhysics(opts =>
     opts.Gravity = new Vector2(0, 980); // pixels per second squared (Y-down)
 });
 
-// 2. Add the simulation system to your scene
-protected override void OnLoadAsync(IEntityWorld world)
-{
-    world.AddSystem<Box2DPhysicsSystem>();
-}
+// 2. Box2DPhysicsSystem is added to every scene by default, so there is nothing to add
 
 // 3. Attach PhysicsBodyComponent to an entity
-var entity = world.CreateEntity("Box");
-entity.AddComponent<TransformComponent>(t => t.Position = new Vector2(400, 100));
-entity.AddComponent<PhysicsBodyComponent>(b =>
+protected override void OnEnter()
 {
-    b.Shape    = new BoxShape(32, 32);
-    b.BodyType = PhysicsBodyType.Dynamic;
-});
+    var entity = World.CreateEntity("Box");
+    entity.AddComponent<TransformComponent>(t => t.Position = new Vector2(400, 100));
+    entity.AddComponent<PhysicsBodyComponent>(b =>
+    {
+        b.Shape    = new BoxShape(32, 32);
+        b.BodyType = PhysicsBodyType.Dynamic;
+    });
+}
 ```
 
 ---

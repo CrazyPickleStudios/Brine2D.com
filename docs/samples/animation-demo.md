@@ -1,41 +1,30 @@
 ---
 title: Animation Demo
-description: Animation Demo sample in Brine2D
+description: Where to see Brine2D animation in a running game
 ---
 
 # Animation Demo
 
-The Animation Demo shows the full animation system in action: a character entity driven by a state machine, a 2D directional blend tree, animation layers, and Aseprite-loaded clips with hitbox slices.
+There is no standalone animation demo. The animation system is used in the Jump Start platformer, in the [Brine2D-Demos](https://github.com/CrazyPickleStudios/Brine2D-Demos/tree/main/JumpStart) repository.
 
-## What's Demonstrated
+## What Jump Start Shows
 
 | Feature | Where to look |
 |---|---|
-| `AnimatorComponent` + `AnimationSystem` ECS wiring | `AnimationDemoScene.cs` |
-| `AnimationStateMachine` with trigger and speed transitions | `PlayerAnimationSetup.cs` |
-| `AnimationBlendSelector2D` for eight-way directional movement | `PlayerAnimationSetup.cs` |
-| `AnimationLayer` for an upper-body attack overlay | `PlayerAnimationSetup.cs` |
-| `AsepriteClipLoader` with hitbox slices | `AnimationDemoScene.cs` |
-| `ClipEvent` footstep sounds | `PlayerAnimationSetup.cs` |
-| Cross-fade transitions | `PlayerAnimationSetup.cs` |
+| `AnimatorComponent` with clips built from atlas regions (`AnimationClip.FromAtlasRegions`) | `Services/LevelFactory.cs` |
+| A state machine for the player's animation | `Services/LevelFactory.cs` |
+| Clips for coins, slimes, bees and the checkpoint flag, with state transitions | `Services/LevelFactory.cs` |
+| An atlas of separate PNGs packed into one texture | `Services/GameSprites.cs` |
 
 ## Running the Demo
 
+```bash
+git clone https://github.com/CrazyPickleStudios/Brine2D-Demos.git
+cd Brine2D-Demos
+dotnet run --project JumpStart
 ```
-dotnet run --project samples/FeatureDemos
-```
 
-Select **Animation Demo** from the main menu.
-
-## Key Controls
-
-| Key | Action |
-|---|---|
-| WASD / Arrow keys | Move (drives blend tree) |
-| Space | Jump (one-shot, returns to idle) |
-| F | Attack (one-shot upper-body layer) |
-| 1–3 | Force state (idle / walk / run) |
-| Tab | Toggle state machine diagnostic overlay |
+The controls are in the demo's README: Left/Right or A/D to walk, Space, W or Up to jump, P to pause.
 
 ---
 
@@ -46,3 +35,4 @@ Select **Animation Demo** from the main menu.
 - [Blend Trees](../animation/blend-trees.md)
 - [Layers](../animation/layers.md)
 - [Aseprite Integration](../animation/aseprite.md)
+- [Animation tutorial](../tutorials/animations.md)

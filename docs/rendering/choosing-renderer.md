@@ -84,6 +84,12 @@ In headless mode:
 - `Width` and `Height` return `1` by default (prevents division-by-zero)
 - `CreateRenderTarget` throws `NotSupportedException` (no GPU available)
 - `MeasureText` returns rough character-count estimates
+- Textures report the real size of their image file, read from the file header (PNG, JPEG, GIF, BMP, WebP, QOI and TGA) and resolved against `AssetOptions.BasePath`. A missing or unrecognised file reports 1x1, so loops that tile by `texture.Width` still end
+- `AddTextureAtlasing()` and manifest `Atlas(...)` declarations work. Atlases are packed from image headers and carry no pixels. An existing file in an unknown format gets a 1x1 region, and a missing file is skipped
+- `InputLayerManager` is registered, as it is in a windowed host
+
+!!! note "Changed in 2.0"
+    Before 2.0, headless textures were 0x0, which made code that tiles by `texture.Width` loop forever, and atlasing could not be used in a headless host.
 
 ---
 

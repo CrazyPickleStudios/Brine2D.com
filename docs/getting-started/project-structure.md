@@ -197,6 +197,8 @@ var sound = await _assets.GetOrLoadSoundAsync("assets/audio/jump.wav");
 var font = await _assets.GetOrLoadFontAsync("assets/fonts/ui.ttf", size: 16);
 ```
 
+Relative paths resolve against the build output folder (`AssetOptions.BasePath`, which defaults to `AppContext.BaseDirectory`), not the working directory. On Linux and macOS the file name must match the casing on disk. See [Asset Paths](../assets/loading.md#asset-paths).
+
 ### Copy Assets to Output
 
 Add to your `.csproj`:
@@ -208,6 +210,8 @@ Add to your `.csproj`:
   </None>
 </ItemGroup>
 ```
+
+With the assets copied, `dotnet run --project MyGame` works from any folder.
 
 ---
 
@@ -255,14 +259,12 @@ FileNotFoundException: Could not find file 'assets/player.png'
    </ItemGroup>
    ```
 
-2. **Use correct path separator:**
+2. **Check the path and its casing:**
    ```csharp
-   // :white_check_mark: Works on all platforms
+   // Relative to the output folder, file name matches exactly
    "assets/images/player.png"
-
-   // :x: Windows only
-   "assets\\images\\player.png"
    ```
+   Relative paths resolve against `AssetOptions.BasePath` (the output folder by default), and Linux and macOS compare file names case-sensitively.
 
 ---
 

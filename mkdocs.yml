@@ -157,7 +157,6 @@ nav:
           - Animation System: tutorials/animations.md
           - Collision Detection: tutorials/collision.md
           - Building a Platformer: tutorials/platformer.md
-          - Top-Down Adventure: tutorials/top-down.md
 
       - Fundamentals:
           - Overview: fundamentals/index.md
@@ -167,6 +166,9 @@ nav:
           - Game Loop: fundamentals/game-loop.md
           - Builder Pattern: fundamentals/builder-pattern.md
           - ECS Deep Dive: fundamentals/entity-component-system.md
+          - Save Data: fundamentals/save-data.md
+          - Timers & Cooldowns: fundamentals/timers.md
+          - Curves & Paths: fundamentals/curves.md
 
       - Rendering:
           - Overview: rendering/index.md
@@ -177,6 +179,7 @@ nav:
           - Post-Processing: rendering/post-processing.md
           - Viewport & Virtual Resolution: rendering/viewport.md
           - Text & Unicode: rendering/text.md
+          - Parallax Backgrounds: rendering/parallax.md
           - Cameras: rendering/cameras.md
           - Particles: rendering/particles.md
           - Drawing Primitives: rendering/primitives.md
@@ -276,6 +279,7 @@ nav:
 
   - What's New:
       - Overview: whats-new/index.md
+      - v2.0: whats-new/v-2.0.md
       - v1.3: whats-new/v-1.3.md
       - v1.2: whats-new/v-1.2.md
       - v1.1.1: whats-new/v-1.1.1.md
@@ -292,15 +296,9 @@ nav:
       - Space Rocks: samples/space-rocks.md
       - Space Shooter: samples/space-shooter.md
       - FeatureDemos: samples/feature-demos.md
-      - Basic Game: samples/basic-game.md
       - Animation Demo: samples/animation-demo.md
-      - Collision Demo: samples/collision-demo.md
-      - ECS Demo: samples/ecs-demo.md
 
-  - Contributing:
-      - How to Contribute: contributing/index.md
-      - Code Style: contributing/code-style.md
-      - Building from Source: contributing/building.md
+  - Building from Source: contributing/building.md
 
 validation:
   nav:

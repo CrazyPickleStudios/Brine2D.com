@@ -5,11 +5,6 @@ description: Optional MSBuild tooling that generates compile-time asset path con
 
 # Brine2D.Build
 
-!!! warning "Not yet published"
-    This package is complete and ready, but not yet published to NuGet. It will ship alongside
-    Brine2D 1.0 after cross-platform MSBuild validation (Windows/macOS/Linux, VS/Rider/CLI).
-    Track progress on [GitHub](https://github.com/CrazyPickleStudios/Brine2D).
-
 Optional MSBuild package that generates a strongly-typed `Assets` class from your `assets/` folder on every build. Full IntelliSense, compile-time safety, no content pipeline.
 
 ---
@@ -47,6 +42,24 @@ public static partial class Assets
 
 ---
 
+## Supported Asset Types
+
+| Extension | Category |
+|-----------|----------|
+| `.png` `.jpg` `.jpeg` `.bmp` `.tga` `.gif` `.webp` | Images |
+| `.wav` `.mp3` `.flac` `.aac` | Sounds |
+| `.ogg` | Music |
+| `.ttf` `.otf` | Fonts |
+| `.tmj` `.tsj` | Tiled maps and tilesets |
+| `.hlsl` `.spv` | Shaders |
+
+All other file types in the folder are ignored.
+
+!!! note "Changed in 2.0"
+    Brine2D.Build 1.2.0 adds constants for Tiled maps and tilesets (`.tmj`, `.tsj`) and shaders (`.hlsl`, `.spv`). Before, only images, audio and fonts were generated.
+
+---
+
 ## Usage
 
 Use generated constants with `IAssetLoader` or `AssetManifest`:
@@ -62,6 +75,42 @@ public class LevelAssets : AssetManifest
     public readonly AssetRef<ISoundEffect> Jump   = Sound(Assets.Audio.Jump);
 }
 ```
+
+The constants are relative paths that start with the assets folder name, so they resolve against `AssetOptions.BasePath` like any other relative path (see [Asset Paths](loading.md#asset-paths)). The folder must be copied to the output directory.
+
+---
+
+## Texture Atlases
+
+An atlas finds a region by the path the image was added from, as well as by its name. The same constant works for a loose texture and for an atlas lookup:
+
+```csharp
+var atlas = await atlasBuilder
+    .AddFolder("assets/sprites")        // or AddTexture(Assets.Sprites.Hero)
+    .BuildAsync(ct);
+
+sprite.SetRegion(atlas.GetRegion(Assets.Sprites.Hero));
+```
+
+The short region names from `AddFolder` still work (`hero`, `enemies/slime`). See [Texture Atlasing](../rendering/texture-atlasing.md).
+
+---
+
+## Name Collisions
+
+Folder and file names become PascalCase identifiers (`my-sprite.png` becomes `MySprite`). Files with the same name in different folders never clash, because each folder is its own nested class. When two entries in the same folder would get the same identifier, the generated code stays valid:
+
+| Clash | Result |
+|-------|--------|
+| `coin.png` and `coin.ogg` | `CoinPng` and `CoinOgg` |
+| `my-sprite.png` and `my_sprite.png` | `MySpritePng` and `MySpritePng2` |
+| Folder `player/` and file `player.png` | `Player` (the folder) and `PlayerPng` (the file) |
+| `images/images.png` | `Images.ImagesPng` (a member cannot share its enclosing type's name) |
+
+Files without a clash keep their plain name. Folder names keep their dots (`v1.2/` becomes `V12`).
+
+!!! note "Changed in 2.0"
+    Before Brine2D.Build 1.1.1, a clash such as `coin.png` next to `coin.ogg` made the generated class fail to compile.
 
 ---
 

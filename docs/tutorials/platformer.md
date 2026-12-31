@@ -11,34 +11,43 @@ This tutorial builds a complete platformer scene using `KinematicCharacterBody`,
 
 ## Prerequisites
 
-- `AddPhysics()` registered at startup
+- `AddPhysics()` and `AddPhysicsLayers()` configured at startup (the "Terrain", "Platforms" and "Player" layers used below are registered there)
 - Basic familiarity with scenes and the ECS
 
 ---
 
-## 1. Register Physics and Kinematic Systems
+## 1. Configure Physics and Add the Kinematic Systems
 
 ```csharp
 // Program.cs
 builder.Services.AddPhysics(opts =>
 {
     opts.Gravity = new Vector2(0, 980);
+})
+.AddPhysicsLayers(layers =>
+{
+    layers.Register("Terrain",   0);
+    layers.Register("Player",    1);
+    layers.Register("Platforms", 2);
 });
 ```
 
+`Box2DPhysicsSystem` is a default system. The kinematic character systems are not, so add them when the scene starts:
+
 ```csharp
 // In your scene
-protected override void OnLoadAsync(IEntityWorld world)
+protected override void OnEnter()
 {
-    world.AddSystem<Box2DPhysicsSystem>();
-    world.AddSystem<PrePhysicsKinematicCharacterSystem>();
-    world.AddSystem<PostPhysicsKinematicCharacterSystem>();
+    World.AddSystem<PrePhysicsKinematicCharacterSystem>();
+    World.AddSystem<PostPhysicsKinematicCharacterSystem>();
 }
 ```
 
 ---
 
 ## 2. Create the Player
+
+The entity snippets in this tutorial use a `world` variable. Create them in `OnEnter` with `var world = World;`.
 
 ```csharp
 var player = world.CreateEntity("Player");

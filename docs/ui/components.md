@@ -1,9 +1,9 @@
 ﻿---
-title: UI Components â€” Quick Reference
+title: UI Components: Quick Reference
 description: All built-in UI components in Brine2D at a glance
 ---
 
-# UI Components â€” Quick Reference
+# UI Components: Quick Reference
 
 All 25+ built-in components organized by category. Follow the links for full property tables, styling, and examples.
 
@@ -13,9 +13,9 @@ All 25+ built-in components organized by category. Follow the links for full pro
 
 | Component | Page | Description |
 |-----------|------|-------------|
-| `UILabel` | [Label & Rich Text](label.md) | Static or dynamic text |
-| `UIRichTextLabel` | [Label & Rich Text](label.md) | BBCode-formatted text with alignment, shadows, and wrapping |
-| `UIImage` | [Image](image.md) | Texture with tint, rotation, source rect, and optional animation |
+| `UILabel` | [Label & Rich Text](label.md) | Static or dynamic text with alignment, outline, and shadow |
+| `UIRichTextLabel` | [Label & Rich Text](label.md) | BBCode-formatted text with alignment, outline, shadows, and wrapping |
+| `UIImage` | [Image](image.md) | Texture with tint, rotation, source rect, atlas regions, and optional animation |
 
 ---
 
@@ -23,7 +23,7 @@ All 25+ built-in components organized by category. Follow the links for full pro
 
 | Component | Page | Description |
 |-----------|------|-------------|
-| `UIButton` | [Button](button.md) | Clickable button with per-state colors and nine-slice textures |
+| `UIButton` | [Button](button.md) | Clickable button with per-state colors, nine-slice textures, icon, and text effects |
 | `UICheckbox` | [Checkbox & Radio](selection.md) | Toggle on/off with label |
 | `UIRadioButton` | [Checkbox & Radio](selection.md) | Exclusive selection within a `UIRadioButtonGroup` |
 | `UIDropdown` | [Dropdown](dropdown.md) | Selection menu with optional scrolling and keyboard navigation |
@@ -80,7 +80,7 @@ All 25+ built-in components organized by category. Follow the links for full pro
 | `UIVirtualList<T>` | [Virtual List](virtual-list.md) | High-performance virtualized scrolling list |
 | `UITreeView` | [Tree View](tree-view.md) | Hierarchical tree with expand/collapse and keyboard navigation |
 | `UIDropTarget` | [Drag & Drop](drag-drop.md) | Drop zone for the canvas drag-and-drop system |
-| `UIWorldLabel` | [World Labels](world-labels.md) | World-space text projected to screen coordinates |
+| `UIWorldLabel` | [World Labels](world-labels.md) | World-space text projected to screen coordinates, with alignment and effects |
 
 ---
 
@@ -90,7 +90,7 @@ All 25+ built-in components organized by category. Follow the links for full pro
 |-----------|------|-------------|
 | `UITween` | [Animation & Tweens](animation.md) | Animates a `float` property with easing and loop modes |
 | `UITweenSequence` | [Animation & Tweens](animation.md) | Chains tweens so each starts after the previous completes |
-| `UIEasing` | [Animation & Tweens](animation.md) | Standard easing functions (Linear, Cubic, Bounce, Elastic, â€¦) |
+| `UIEasing` | [Animation & Tweens](animation.md) | Standard easing functions (Linear, Cubic, Bounce, Elastic, and more) |
 
 ---
 
@@ -104,8 +104,9 @@ Every `IUIComponent` exposes:
 | `Size` | `Vector2` | varies | Width and height in pixels |
 | `Visible` | `bool` | `true` | Whether the component is rendered |
 | `Enabled` | `bool` | `true` | Whether the component receives input |
-| `ZOrder` | `int` | `0` | Render/input priority â€” higher = on top |
-| `TabIndex` | `int` | `int.MaxValue` | Keyboard tab order â€” lower = focused first |
+| `ZOrder` | `int` | `0` | Render/input priority (higher = on top) |
+| `TabIndex` | `int` | `int.MaxValue` | Keyboard tab order (lower = focused first) |
+| `Focusable` | `bool` | `true` on controls that take focus, `false` otherwise | Whether Tab and gamepad navigation can land on the component |
 | `Tooltip` | `UITooltip?` | `null` | Hover tooltip |
 | `Name` | `string?` | `null` | Name for `UICanvas.FindByName` lookup |
 
@@ -115,5 +116,7 @@ Components implementing `IAnchoredUIComponent` additionally expose:
 |----------|------|---------|-------------|
 | `Anchor` | `UIAnchor` | `TopLeft` | Screen anchor point |
 | `AnchorOffset` | `Vector2` | `(0, 0)` | Pixel offset from the resolved anchor |
+
+The engine updates, renders, and routes input to each scene's `UICanvas`, so none of these components needs a manual `Update` or `Render` call. See [UICanvas](canvas.md#game-loop-integration).
 
 [:octicons-arrow-right-24: Positioning & Anchoring guide](positioning.md)

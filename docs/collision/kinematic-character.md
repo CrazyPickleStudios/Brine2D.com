@@ -17,21 +17,20 @@ Register physics with `AddPhysics()` — the kinematic character systems are inc
 services.AddPhysics(opts => { opts.Gravity = new Vector2(0, 980); });
 ```
 
-Add **both** kinematic systems to your scene:
+`Box2DPhysicsSystem` is a default system. Add **both** kinematic systems to your scene:
 
 ```csharp
-protected override void OnLoadAsync(IEntityWorld world)
+protected override void OnEnter()
 {
-    world.AddSystem<Box2DPhysicsSystem>();
-    world.AddSystem<PrePhysicsKinematicCharacterSystem>();
-    world.AddSystem<PostPhysicsKinematicCharacterSystem>();
+    World.AddSystem<PrePhysicsKinematicCharacterSystem>();
+    World.AddSystem<PostPhysicsKinematicCharacterSystem>();
 }
 ```
 
 Create a character entity with both `PhysicsBodyComponent` (Kinematic) and `KinematicCharacterBody`:
 
 ```csharp
-var player = world.CreateEntity("Player");
+var player = World.CreateEntity("Player");
 player.AddComponent<TransformComponent>(t => t.Position = new Vector2(200, 300));
 player.AddComponent<PhysicsBodyComponent>(b =>
 {

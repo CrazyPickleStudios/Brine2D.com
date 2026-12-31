@@ -223,19 +223,20 @@ b.OnCollisionEnterWithShape += (other, contact, selfSubShape, otherSubShape) =>
 Attach additional shapes to the same Box2D body:
 
 ```csharp
-var body = entity.AddComponent<PhysicsBodyComponent>(b =>
+var body = new PhysicsBodyComponent
 {
-    b.Shape = new CapsuleShape(new Vector2(0, -12), new Vector2(0, 12), 10); // Body
-});
+    Shape = new CapsuleShape(new Vector2(0, -12), new Vector2(0, 12), 10) // Body
+};
+entity.AddComponent(body);
 
 // Attach a sensor hitbox as a sub-shape
-var hitbox = body.AddSubShape(
-    new CircleShape(20),
-    isTrigger: true,
-    friction: null,
-    restitution: null);
+var hitbox = body.AddSubShape(new CircleShape(20), isTrigger: true);
 
-hitbox.OnTriggerEnter via body.OnTriggerEnterWithShape...
+body.OnTriggerEnterWithShape += (other, selfSubShape, otherSubShape) =>
+{
+    if (selfSubShape == hitbox)
+        DealDamage(other.Entity);
+};
 ```
 
 ### Updating a Sub-Shape at Runtime

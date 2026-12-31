@@ -11,12 +11,12 @@ description: ECS setup, SpriteAnimator playback API, cross-fades, and animation 
 
 ## ECS Setup
 
-### 1. Register AnimationSystem
+### 1. AnimationSystem
 
-Register the system in your scene builder once. It ticks every `AnimatorComponent` every frame.
+`AnimationSystem` is a default system, so every scene already has it. It ticks every `AnimatorComponent` every frame. If you excluded it with `builder.ExcludeDefaultSystem<AnimationSystem>()`, add it back in `OnEnter`:
 
 ```csharp
-builder.AddSystem<AnimationSystem>();
+World.AddSystem<AnimationSystem>();
 ```
 
 ### 2. Add the Component to an Entity
@@ -62,7 +62,7 @@ anim.Animator.Play("idle");
 | `PlayWithCrossFade(name, fadeDuration)` | Starts a cross-fade to the named clip over `fadeDuration` seconds |
 | `PlayQueued(name)` | Queues the clip to start after the current non-looping clip finishes; starts immediately if nothing is playing |
 | `PlayDirect(clip)` | Plays a clip instance not registered on the animator |
-| `PlayDirectQueued(clip, fadeDuration?)` | Queues an unregistered clip |
+| `PlayDirectQueued(clip)` | Queues an unregistered clip (`PlayDirectQueuedWithCrossFade(clip, fadeDuration)` to fade in) |
 | `Stop(fireCallbacks?)` | Stops playback and clears the current animation |
 | `Pause()` | Freezes playback at the current frame |
 | `Resume()` | Resumes a paused animation |
@@ -123,7 +123,7 @@ bool exists = animator.HasAnimation("walk");
 | `OnAnimationComplete` | `Action<AnimationClip>` | A non-looping clip finishes, or a `RepeatCount` loop limit is hit |
 | `OnLoopComplete` | `Action<AnimationClip>` | Each completed pass on a looping clip |
 | `OnFrameChanged` | `Action<SpriteFrame>` | The active frame index changes |
-| `OnStopped` | `Action<AnimationClip>` | Playback stops entirely (after `OnAnimationComplete` or `Stop()`) |
+| `OnStopped` | `Action<AnimationClip?>` | Playback stops entirely (after `OnAnimationComplete` or `Stop()`) |
 
 ```csharp
 animator.OnAnimationComplete += clip =>

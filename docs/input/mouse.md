@@ -79,6 +79,17 @@ if (Input.IsAnyMouseButtonPressed())
 
 **Available buttons:** `Left`, `Right`, `Middle`, `X1`, `X2`
 
+### Clicks on UI
+
+`Input.IsMouseButtonPressed` reports every click, including one that landed on a `UIButton`. When the scene has a `UICanvas`, check `UIConsumedMouse` so the click is not also a game action:
+
+```csharp
+if (!UIConsumedMouse && Input.IsMouseButtonPressed(MouseButton.Left))
+    SelectUnit(Input.MousePosition);
+```
+
+`UIConsumedMouse` is true when the canvas, or another [input layer](layers.md), took the mouse this frame. It needs no setup and works from `OnUpdate` and `OnFixedUpdate`. There is no need to hit-test the UI by position.
+
 ---
 
 ## Scroll Wheel
@@ -133,6 +144,8 @@ Input.IsRelativeMouseMode = false;
 ## Common Patterns
 
 ### Click Detection with Bounds
+
+For areas you draw yourself, outside the UI canvas:
 
 ```csharp
 if (Input.IsMouseButtonPressed(MouseButton.Left))

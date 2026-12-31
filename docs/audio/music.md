@@ -13,7 +13,7 @@ For a quick introduction to audio in general, see [Getting Started](getting-star
 
 ## Loading Music
 
-Music is loaded through `IMusicLoader` (part of `IAudioService`). Like sound effects, loaded music is cached.
+Music is loaded through `IAssetLoader.GetOrLoadMusicAsync`. Like sound effects, loaded music is cached. `IMusicLoader.LoadMusicAsync` is the lower-level loader underneath and does not cache.
 
 ```csharp
 public class GameScene : Scene
@@ -64,7 +64,7 @@ public class LevelAssets : AssetManifest
 Audio.PlayMusic(_assets.Theme);
 ```
 
-This starts the music immediately, playing once with no loop.
+This starts the music immediately and loops it forever. Pass `loops: 0` to play it once.
 
 ### Playback Parameters
 
@@ -96,7 +96,7 @@ Smoothly transition between two music tracks:
 // Fade from current track to boss music over 2 seconds
 Audio.CrossfadeMusic(
     _assets.BossTheme,
-    fadeDuration: 2.0f,
+    duration: 2.0f,
     loops: -1
 );
 ```
@@ -106,7 +106,7 @@ The current music fades out while the new music fades in simultaneously. All `Pl
 ```csharp
 Audio.CrossfadeMusic(
     _assets.BossTheme,
-    fadeDuration: 1.5f,
+    duration: 1.5f,
     loops: -1,
     loopStartMs: 3000,
     bus: "music"
@@ -173,7 +173,7 @@ bool fading   = Audio.IsMusicFadingOut;
 Adjust the playing music track in real time:
 
 ```csharp
-Audio.SetMusicPitch(0.8f);         // slow down (0.5 – 2.0)
+Audio.SetMusicPitch(0.8f);         // slow down (0.25 to 4.0)
 Audio.SetMusicTrackVolume(0.5f);   // per-track volume (0.0 – 1.0)
 ```
 
@@ -230,7 +230,7 @@ World.CreateEntity("BGM")
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `Volume` | `float` | `1.0` | Base volume (0.0 – 1.0) |
-| `Pitch` | `float` | `1.0` | Playback pitch (0.5 – 2.0) |
+| `Pitch` | `float` | `1.0` | Playback pitch (0.25 to 4.0) |
 | `Priority` | `int` | `0` | Track priority |
 | `Bus` | `string?` | `"music"` | Bus name (defaults to "music") |
 | `PlayOnEnable` | `bool` | `false` | Auto-play when entity is enabled |
@@ -243,7 +243,7 @@ World.CreateEntity("BGM")
 | `Music` | `IMusic?` | `null` | The music track to play |
 | `CrossfadeDuration` | `float` | `0.0` | Crossfade time in seconds (0 = instant switch) |
 | `FadeOutDuration` | `float` | `0.0` | Fade-out time when stopping |
-| `LoopStartMs` | `double` | `0.0` | Position in ms where loops restart |
+| `LoopStartMs` | `long` | `0` | Position in ms where loops restart |
 | `TriggerSeek` | `bool` | `false` | Seek to `SeekPositionMs` next frame |
 | `SeekPositionMs` | `double` | `0.0` | Target position for seek |
 

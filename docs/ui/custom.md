@@ -37,6 +37,8 @@ public interface IUIComponent
 | `Render(renderer)` | Called each frame. Draw the component using the renderer. |
 | `Contains(pos)` | Returns `true` if `pos` is inside this component's hit area. |
 
+`IUIComponent` also has a `Focusable` property with a default implementation that returns `false` and ignores the setter, so a custom component does not have to declare it. Custom components are not part of Tab or gamepad navigation, which only visits the built-in controls.
+
 ---
 
 ## Minimal Example

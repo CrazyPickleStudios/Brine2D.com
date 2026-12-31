@@ -26,29 +26,35 @@ All three share the same optional hooks and the same `IsEnabled` toggle.
 ## UpdateSystemBase
 
 ```csharp
+using System.Numerics;
 using Brine2D.Core;
 using Brine2D.ECS;
 using Brine2D.ECS.Query;
 using Brine2D.ECS.Systems;
 using Brine2D.ECS.Components;
 
-public class MovementSystem : UpdateSystemBase
+public class DriftComponent : Component
 {
-	private CachedEntityQuery<TransformComponent, VelocityComponent>? _query;
+	public Vector2 Velocity { get; set; }
+}
 
-	public override int UpdateOrder => SystemUpdateOrder.Physics;
+public class DriftSystem : UpdateSystemBase
+{
+	private CachedEntityQuery<TransformComponent, DriftComponent>? _query;
+
+	public override int UpdateOrder => SystemUpdateOrder.Update;
 
 	public override void OnStart(IEntityWorld world)
 	{
-		_query = world.CreateCachedQuery<TransformComponent, VelocityComponent>().Build();
+		_query = world.CreateCachedQuery<TransformComponent, DriftComponent>().Build();
 	}
 
 	public override void Update(IEntityWorld world, GameTime gameTime)
 	{
-		float dt = (float)gameTime.ElapsedGameTime.TotalSeconds;
-		_query!.ForEach((entity, transform, velocity) =>
+		float dt = (float)gameTime.DeltaTime;
+		_query!.ForEach((entity, transform, drift) =>
 		{
-			transform.Position += velocity.Value * dt;
+			transform.Translate(drift.Velocity * dt);
 		});
 	}
 
@@ -113,7 +119,7 @@ public class PhysicsSystem : FixedUpdateSystemBase
 
 	public override void FixedUpdate(IEntityWorld world, GameTime fixedTime)
 	{
-		// fixedTime.ElapsedGameTime is always the configured fixed timestep
+		// fixedTime.DeltaTime is always the configured fixed timestep
 		world.Query()
 			 .With<RigidBodyComponent>()
 			 .ForEach<RigidBodyComponent>((entity, rb) => rb.Step());
@@ -141,9 +147,75 @@ If `OnStart` throws, the system sets `StartFailed = true` and skips every subseq
 ## IsEnabled
 
 ```csharp
-World.GetSystem<MovementSystem>().IsEnabled = false; // pause
-World.GetSystem<MovementSystem>().IsEnabled = true;  // resume
+World.GetSystem<DriftSystem>()!.IsEnabled = false; // skip this system
+World.GetSystem<DriftSystem>()!.IsEnabled = true;  // run it again
 ```
+
+To stop every update system and behavior at once, pause the world instead (see below).
+
+---
+
+## Pausing the World
+
+`World.IsPaused` stops update and fixed-update systems and behaviors without touching their `IsEnabled` flags. Render systems and behaviors keep drawing, so a paused game still shows its last state.
+
+```csharp
+protected override void OnUpdate(GameTime gameTime)
+{
+	if (Input.IsKeyPressed(Key.Escape))
+		World.IsPaused = !World.IsPaused;
+}
+```
+
+The scene's own `OnUpdate` and `OnFixedUpdate` are not part of the world and keep running, which is what lets the code above unpause.
+
+A system or behavior can opt in to running while the world is paused by overriding `RunsWhenPaused`. It is `false` by default.
+
+```csharp
+public class PauseMenuSystem : UpdateSystemBase
+{
+	public override bool RunsWhenPaused => true;
+
+	public override void Update(IEntityWorld world, GameTime gameTime) { /* ... */ }
+}
+```
+
+`UpdateSystemBase`, `FixedUpdateSystemBase` and `Behavior` expose `RunsWhenPaused` as a virtual property. `ISystem.RunsWhenPaused` is a default interface member, so a system that implements `ISystem` directly can override it the same way. `AudioSystem` runs while paused; see [Sound Effects](../audio/sound-effects.md#pausing-with-the-world) for pausing its sounds with the world. `LifetimeSystem` and `PositionTweenSystem` pause with the world like any other update system.
+
+!!! note "Custom worlds"
+	A custom `IEntityWorld` implementation must implement `IsPaused`.
+
+Timers you advance yourself pause with the world only if you advance them from a system or behavior. See [Timers & Cooldowns](../fundamentals/timers.md).
+
+---
+
+## Built-in Update Systems
+
+Two small update systems are [default systems](index.md#default-systems), so they run in every scene without registration. Both use `SystemUpdateOrder.Update` and pause with the world.
+
+| System | Component | What it does |
+|--------|-----------|--------------|
+| `LifetimeSystem` | `LifetimeComponent` | Adds the frame time to `Elapsed` and destroys the entity once it reaches `Duration`. |
+| `PositionTweenSystem` | `PositionTweenComponent` | Moves `TransformComponent.LocalPosition` from `From` to `To` with easing, delay, looping and `OnComplete`. Skips entities with no `TransformComponent`. |
+
+```csharp
+using Brine2D.Systems.Lifetime;
+using Brine2D.Systems.Tween;
+using Brine2D.UI;
+
+// A damage number that rises for half a second, then removes itself
+World.CreateEntity("DamageNumber")
+	.AddComponent<TransformComponent>(t => t.Position = hitPoint)
+	.AddComponent<PositionTweenComponent>(t =>
+	{
+		t.To = hitPoint + new Vector2(0f, -40f);
+		t.Duration = 0.5f;
+		t.Easing = UIEasing.CubicOut;
+		t.DestroyOnComplete = true;
+	});
+```
+
+Use `LifetimeComponent` when an entity should expire without moving, such as a hit effect or a pickup that despawns. Properties are listed under [Components](components.md#lifetimecomponent). Both systems can be removed with `builder.ExcludeDefaultSystem<T>()` if a project never uses them.
 
 ---
 
@@ -198,6 +270,8 @@ public override int UpdateOrder => SystemUpdateOrder.Physics + 10; // just after
 | `Physics` | **0** |
 | `PostPhysics` | 50 |
 | `Collision` | 100 |
+| `PostCollision` | 150 |
+| `LateFixedUpdate` | 200 |
 
 ---
 
@@ -206,9 +280,9 @@ public override int UpdateOrder => SystemUpdateOrder.Physics + 10; // just after
 Register systems in your scene's `OnLoadAsync`:
 
 ```csharp
-protected override async Task OnLoadAsync(CancellationToken ct)
+protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-	World.AddSystem<MovementSystem>();
+	World.AddSystem<DriftSystem>();
 	World.AddSystem<SpriteRenderSystem>();
 	World.AddSystem<PhysicsSystem>();
 }
@@ -235,7 +309,7 @@ public class AudioPositioningSystem : UpdateSystemBase
 ## Removing Systems
 
 ```csharp
-World.RemoveSystem<MovementSystem>();
+World.RemoveSystem<DriftSystem>();
 ```
 
 The system's `Dispose` method is called automatically when it is removed or when the world is torn down.

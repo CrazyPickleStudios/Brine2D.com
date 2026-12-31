@@ -33,6 +33,10 @@ var play = new UIButton("Play")
 	.Configure(b => b.OnClick += StartGame);
 ```
 
+There are no dedicated helpers for newer properties such as `TextAlignment`, `OutlineThickness`, `Icon` or `Alignment`. Set them in an object initializer or with `Configure`.
+
+`Sized` assigns `Size`, so on a `UILabel` or `UIRichTextLabel` it turns the label into a fixed box that its alignment works inside. See [Label & Rich Text](label.md#alignment-and-fixed-size).
+
 ---
 
 ## Anchoring

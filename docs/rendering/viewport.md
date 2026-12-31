@@ -14,7 +14,7 @@ builder.Services.AddLetterbox(1280, 720);
 With that one call:
 
 - All drawing happens at 1280x720, whatever the window size.
-- `IRenderer.Width` and `Height` report 1280 and 720.
+- `IRenderer.Width` and `Height` report 1280 and 720, including between frames, so a camera or `UICanvas` created while a scene loads gets the design size.
 - `IInputContext.MousePosition` reports positions in that same 1280x720 space.
 - Post-processing is enabled for you.
 
@@ -175,6 +175,8 @@ protected override void OnRenderUI(GameTime gameTime)
 	Renderer.DrawText($"Score: {_score}", bounds.X + 16, bounds.Y + 16, Color.White);
 }
 ```
+
+A scene's `UICanvas` is rendered in this phase before `OnRenderUI` runs, so anything you draw in `OnRenderUI` appears over the canvas. See [Canvas](../ui/canvas.md).
 
 Things to know about the UI phase:
 

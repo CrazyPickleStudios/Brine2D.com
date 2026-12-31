@@ -92,17 +92,19 @@ Six properties are set automatically by the engine before `OnLoadAsync`:
 The `SceneManager` handles frame management and ECS execution automatically each frame:
 
 1. Calls `scene.OnUpdate(gameTime)`
-2. Calls `world.Update(gameTime)` - runs all update systems, then behaviors
+2. Updates the scene canvas, then calls `world.Update(gameTime)` - runs all update systems, then behaviors
 3. Calls `scene.OnFixedUpdate(fixedTime)` zero or more times
 4. Calls `world.FixedUpdate(fixedTime)` for each fixed step
 5. Manages `BeginFrame`/`EndFrame`
 6. Calls `world.Render(renderer)` - runs all render systems, then behaviors
 7. Calls `scene.OnRender(gameTime)` - your overlays on top
 8. Applies post-processing
-9. Calls `scene.OnRenderOverlay(gameTime)`, then renders any active scene transition
-10. Calls `scene.OnRenderUI(gameTime)`
+9. Calls `scene.OnRenderOverlay(gameTime)`
+10. Renders the scene canvas, calls `scene.OnRenderUI(gameTime)`, then draws any active scene transition on top
 
 `OnRenderOverlay` and `OnRenderUI` are empty by default. They draw after post-processing, so scene effects such as grayscale do not touch them. See [Render Phases](../rendering/viewport.md#render-phases).
+
+While a scene transition is active, steps 1 to 4 are skipped, so the scene does not update. If `World.IsPaused` is set, update and fixed-update systems and behaviors are skipped too (the scene's own `OnUpdate` still runs), but render systems keep drawing; see [Pausing the World](../ecs/systems.md#pausing-the-world).
 
 **You never call:** `world.Update()`, `world.Render()`, `renderer.BeginFrame()`, `renderer.EndFrame()`
 
@@ -137,6 +139,8 @@ _sceneManager.LoadScene<GameScene, CustomLoadingScreen>(
 ```
 
 `LoadScene` is **fire-and-forget** (void). It queues a transition for the end of the current frame.
+
+`FadeTransition` fades the old scene out while it stays on screen, swaps scenes once the screen is covered, then fades the new scene in. It is drawn after the UI phase, so the UI fades with the world.
 
 [:octicons-arrow-right-24: Full guide: Scene Transitions](transitions.md)
 

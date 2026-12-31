@@ -46,6 +46,16 @@ mkdir assets/audio
 - `explosion.wav` - Collision sound effect
 - `collect.wav` - Power-up collection sound
 
+Relative asset paths resolve against the build output folder, not the folder you run from, so add this to `AsteroidDodge.csproj` to copy the assets there:
+
+```xml
+<ItemGroup>
+  <None Update="assets\**\*">
+    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+  </None>
+</ItemGroup>
+```
+
 ---
 
 ## Step 2: Program Setup

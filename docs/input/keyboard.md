@@ -196,12 +196,30 @@ The rectangle is in design coordinates under a fixed resolution. `UITextInput` a
 
 ---
 
+## Keyboard and the UI
+
+While a `UITextInput` has focus, or a dialog or menu is open, the scene's `UICanvas` takes the keyboard. Game code still sees the same key state, so typing `W` into a name box would also move the player. Check `UIConsumedKeyboard` first:
+
+```csharp
+protected override void OnUpdate(GameTime gameTime)
+{
+    if (UIConsumedKeyboard) return;
+
+    if (Input.IsKeyDown(Key.W)) MoveUp();
+}
+```
+
+See [Input Layers](layers.md).
+
+---
+
 ## Troubleshooting
 
 ### Keys Not Responding
 
 1. **Check you are in `OnUpdate`**, not `OnRender`
 2. **Click the game window** -- input only works when focused
+3. **Check `UIConsumedKeyboard`** -- a focused text box or open dialog takes the keys
 
 ### Action Repeats Unexpectedly
 

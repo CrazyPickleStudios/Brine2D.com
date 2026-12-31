@@ -13,7 +13,7 @@ Brine2D uses a **hybrid ECS** designed to be beginner-friendly with optional per
 |---------|---------|---------|
 | **Component** | Data container with lifecycle hooks | `HealthComponent`, `TransformComponent` |
 | **Behavior** | Per-entity logic with DI support | `PlayerMovementBehavior`, `EnemyAIBehavior` |
-| **System** | Batch processing for performance | `MovementSystem`, `CollisionDetectionSystem` |
+| **System** | Batch processing for performance | `MovementSystem`, `Box2DPhysicsSystem` |
 
 ## Quick Example
 
@@ -30,7 +30,7 @@ public class HealthComponent : Component
 // 2. Behavior - per-entity logic
 public class DamageFlashBehavior : Behavior
 {
-    protected override void Update(GameTime gameTime)
+    public override void Update(GameTime gameTime)
     {
         var health = Entity.GetComponent<HealthComponent>();
         if (health != null && health.Current < health.Max)
@@ -72,6 +72,14 @@ protected override void OnEnter()
     // Both destroyed automatically when scene unloads - no cleanup needed!
 }
 ```
+
+## Pausing the World
+
+Set `World.IsPaused = true` to stop every update and fixed-update system and behavior at once, for a pause menu or a dialog. Nothing's `IsEnabled` flag changes, and rendering keeps drawing the last state. A system or behavior can opt in to running while paused through `RunsWhenPaused`; `AudioSystem` does. See [Pausing the World](../ecs/systems.md#pausing-the-world).
+
+## Built-in Components
+
+Two components ship with default systems that run in every scene: `LifetimeComponent` destroys its entity after a number of seconds, and `PositionTweenComponent` moves it between two positions with easing. Both pause with the world. See [Components](../ecs/components.md#built-in-components).
 
 ## Learn More
 

@@ -11,7 +11,7 @@ A classic rock shooter: rotate, thrust and blast your way through waves of drift
 
 ## Running the Demo
 
-You need the .NET 10 SDK.
+You need the .NET 10 SDK. See the [Samples overview](index.md#running-a-demo) for platform notes.
 
 ```bash
 git clone https://github.com/CrazyPickleStudios/Brine2D-Demos.git
@@ -26,12 +26,13 @@ dotnet run --project SpaceRocks
 | Turn | Left / Right or A / D | Left stick |
 | Thrust | Up or W | A |
 | Fire | Space | X |
-| Start or restart | Enter | Start |
-| Back to title, or quit from it | Esc | Back |
+| Start or play again | Enter or Space | A or Start |
+| Pause | P | Start |
+| Back to title, then quit | Esc | Back |
 
 ## Rules
 
-Large rocks split into medium ones, then small ones, and smaller rocks are worth more. A new ship is shielded for three seconds. You get an extra life every 10,000 points.
+Large rocks split into medium ones, then small ones, and smaller rocks are worth more. A new ship is shielded for three seconds and bounces off rocks. You get an extra life every 10,000 points.
 
 ## What's Demonstrated
 
@@ -41,11 +42,13 @@ Large rocks split into medium ones, then small ones, and smaller rocks are worth
 | Behaviors with constructor injection | `Behaviors/` |
 | Factories that build entities, services that hold the rules | `Services/` |
 | Parent and child entities | `Services/ShipFactory.cs` |
+| Shots that expire on their own with `LifetimeComponent` | `Services/ShotFactory.cs` |
 | Box2D triggers, layers, masks and teleporting | `Common/CollisionLayers.cs`, `Systems/ScreenWrapSystem.cs` |
 | Particle bursts that clean themselves up | `Services/EffectsService.cs` |
 | A custom render system | `Rendering/StarfieldRenderSystem.cs` |
 | Input actions and gamepad rumble | `Controls/GameActions.cs`, `Scenes/GameScene.cs` |
-| Texture atlas built at load time | `Services/GameSprites.cs` |
+| Texture atlas declared in an `AssetManifest` | `Services/GameSprites.cs` |
+| A saved high score with `ISaveData` | `Services/HighScoreStore.cs` |
 | Fade transitions between scenes | `Scenes/` |
 
 ---

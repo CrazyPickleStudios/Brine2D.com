@@ -12,13 +12,13 @@ This tutorial walks through adding collision detection to a scene using `Physics
 ## Prerequisites
 
 - Basic familiarity with scenes and the ECS (`Entity`, `Component`, `TransformComponent`)
-- `AddPhysics()` called in your app startup (see [Collision System](../collision/system.md))
+- `AddPhysics()` called in your app startup if you want to change the defaults such as gravity (see [Collision System](../collision/system.md))
 
 ---
 
-## 1. Register Physics
+## 1. Configure Physics
 
-In `Program.cs` (or wherever you configure services):
+Physics runs without any setup. To change the world options, call `AddPhysics` in `Program.cs` (or wherever you configure services):
 
 ```csharp
 builder.Services.AddPhysics(opts =>
@@ -29,12 +29,16 @@ builder.Services.AddPhysics(opts =>
 
 ---
 
-## 2. Add the System to Your Scene
+## 2. Create Entities in Your Scene
+
+`Box2DPhysicsSystem` is a default system, so there is nothing to add to the scene. Create the entities in `OnEnter` using the scene's `World`:
 
 ```csharp
-protected override void OnLoadAsync(IEntityWorld world)
+protected override void OnEnter()
 {
-    world.AddSystem<Box2DPhysicsSystem>();
+    var world = World;
+
+    // Steps 3 to 6 go here
 }
 ```
 
@@ -156,7 +160,7 @@ entity.AddComponent<PhysicsBodyComponent>(b =>
 
 var hitbox = body.AddSubShape(new CircleShape(32), isTrigger: true);
 
-body.OnTriggerEnterWithShape += (other, contact, selfSubShape, otherSubShape) =>
+body.OnTriggerEnterWithShape += (other, selfSubShape, otherSubShape) =>
 {
     if (selfSubShape == hitbox)
         DealDamage(other.Entity);

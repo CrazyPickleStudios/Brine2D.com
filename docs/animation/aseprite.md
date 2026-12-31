@@ -45,6 +45,9 @@ foreach (var clip in clips)
     animator.AddAnimation(clip);
 ```
 
+!!! note "Changed in 2.0"
+    Relative file paths resolve against `AssetOptions.BasePath` (the build output folder by default), not the current working directory. Absolute paths are used as is. An `AsepriteClipLoader` injected from DI uses the configured `AssetOptions`; one created with `new AsepriteClipLoader()` resolves against the build output folder unless you pass an `AssetOptions` instance.
+
 ### No Frame Tags
 
 When the exported JSON has no `frameTags` (or an empty array), a single clip is created from all frames. Name it by passing `defaultClipName`:

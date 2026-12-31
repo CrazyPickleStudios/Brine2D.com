@@ -17,7 +17,7 @@ Register physics in your app startup:
 services.AddPhysics(opts =>
 {
     opts.Gravity           = new Vector2(0, 980); // pixels/s^2, Y-down screen space
-    opts.PixelsPerMeter    = 64f;                 // Tune for your art scale (default 64)
+    opts.PixelsPerMeter    = 100f;                // Tune for your art scale (default 100)
     opts.SubStepCount      = 4;                   // Box2D sub-steps per fixed tick (default 4)
 });
 ```
@@ -25,15 +25,13 @@ services.AddPhysics(opts =>
 !!! warning
     `PixelsPerMeter` maps to a **process-wide** Box2D global. All scenes must use the same value.
 
-Add the simulation to a scene:
+`AddPhysics` only configures the world. `PhysicsWorld` and the physics systems are always registered, and `Box2DPhysicsSystem` is added to every scene by default (exclude it with `builder.ExcludeDefaultSystem<Box2DPhysicsSystem>()`). The debug overlay is not a default system, add it where you want it:
 
 ```csharp
-protected override void OnLoadAsync(IEntityWorld world)
+protected override void OnEnter()
 {
-    world.AddSystem<Box2DPhysicsSystem>();
-
     // Optional debug overlay (draws shapes, AABBs, contacts)
-    world.AddSystem<Box2DDebugDrawSystem>();
+    World.AddSystem<Box2DDebugDrawSystem>();
 }
 ```
 
@@ -105,9 +103,9 @@ public class PlayerScene : Scene
         _layers = layers;
     }
 
-    protected override void OnLoadAsync(IEntityWorld world)
+    protected override void OnEnter()
     {
-        var player = world.CreateEntity("Player");
+        var player = World.CreateEntity("Player");
         player.AddComponent<PhysicsBodyComponent>(b =>
         {
             b.Shape         = new CapsuleShape(new Vector2(0, -12), new Vector2(0, 12), 10);
@@ -149,18 +147,22 @@ public class EnemySystem : FixedUpdateSystemBase
 
 ```csharp
 // All bodies overlapping a circle
-var hits = _world.OverlapCircle(center, radius: 64f, filter);
+var hits = new List<OverlapHit>();
+_world.OverlapCircleAll(center, 64f, hits, filter);
 
 foreach (var hit in hits)
-    DamageEnemy(hit.Body?.Entity);
+    DamageEnemy(hit.Component?.Entity);
 ```
+
+The `filter` is an optional `PhysicsQueryFilter`. Build one from layer names with `PhysicsLayerRegistry.ForLayer(...)` or `ForLayers(...)`, or use `PhysicsQueryFilter.SolidOnly` to skip sensors.
 
 ### Raycast
 
 ```csharp
-if (_world.Raycast(origin, direction, maxDistance, filter, out var hit))
+var hit = _world.RaycastClosest(origin, direction, maxDistance, filter);
+if (hit.HasValue)
 {
-    Logger.LogDebug("Hit {Entity} at {Point}", hit.Body?.Entity?.Name, hit.Point);
+    Logger.LogDebug("Hit {Entity} at {Point}", hit.Value.Component?.Entity?.Name, hit.Value.Point);
 }
 ```
 

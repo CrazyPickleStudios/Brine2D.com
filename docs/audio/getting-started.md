@@ -60,12 +60,12 @@ graph TB
 
 | Interface | Responsibility |
 |-----------|---------------|
-| `ISoundLoader` | `GetOrLoadSoundAsync` |
-| `IMusicLoader` | `GetOrLoadMusicAsync` |
+| `ISoundLoader` | `LoadSoundAsync` (uncached) |
+| `IMusicLoader` | `LoadMusicAsync` (uncached) |
 | `IAudioPlayer` | Playback, volume, track control, buses |
 | `IAudioService` | Composite: all of the above |
 
-The `Audio` property on `Scene` is `IAudioService`. Prefer the narrower interfaces when injecting into your own services.
+The `Audio` property on `Scene` is `IAudioPlayer`. Prefer the narrower interfaces when injecting into your own services.
 
 ---
 
@@ -93,25 +93,21 @@ await game.RunAsync<GameScene>();
 
 ---
 
-### Step 2: Use the Audio Property or Inject Loaders
+### Step 2: Use the Audio Property and Inject IAssetLoader
 
-In your scene, use the built-in `Audio` property (no constructor injection needed), or inject `ISoundLoader` / `IMusicLoader` for loading:
+In your scene, use the built-in `Audio` property (no constructor injection needed) for playback, and inject `IAssetLoader` for loading. `IAssetLoader` caches every file it loads (see [Asset Loading](../assets/loading.md)). `ISoundLoader` and `IMusicLoader` are the lower-level loaders it calls, and they do not cache.
 
 ```csharp
+using Brine2D.Assets;
 using Brine2D.Audio;
 using Brine2D.Core;
 using Brine2D.Engine;
 
 public class GameScene : Scene
 {
-    private readonly ISoundLoader _soundLoader;
-    private readonly IMusicLoader _musicLoader;
+    private readonly IAssetLoader _assetLoader;
 
-    public GameScene(ISoundLoader soundLoader, IMusicLoader musicLoader)
-    {
-        _soundLoader = soundLoader;
-        _musicLoader = musicLoader;
-    }
+    public GameScene(IAssetLoader assetLoader) => _assetLoader = assetLoader;
 }
 ```
 
@@ -128,15 +124,15 @@ private ISoundEffect? _explosionSound;
 
 protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    _jumpSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
-    _shootSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/shoot.wav", ct);
-    _explosionSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/explosion.wav", ct);
+    _jumpSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
+    _shootSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/shoot.wav", ct);
+    _explosionSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/explosion.wav", ct);
 
     Logger.LogInformation("Sound effects loaded");
 }
 ```
 
-All calls share a thread-safe cache — loading the same path twice returns the cached instance.
+All calls share a thread-safe cache, so loading the same path twice returns the cached instance. A missing file throws `FileNotFoundException`.
 
 **When to use:** Short duration (< 5 seconds), played frequently, may play simultaneously.
 
@@ -150,8 +146,8 @@ private IMusic? _bossMusic;
 
 protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    _backgroundMusic = await _musicLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
-    _bossMusic = await _musicLoader.GetOrLoadMusicAsync("assets/music/boss.ogg", ct);
+    _backgroundMusic = await _assetLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
+    _bossMusic = await _assetLoader.GetOrLoadMusicAsync("assets/music/boss.ogg", ct);
 }
 ```
 
@@ -218,7 +214,7 @@ Audio.StopMusic(fadeDuration: 2.0f);
 
 ```csharp
 // Crossfade from current track to boss music over 1.5 seconds
-Audio.CrossfadeMusic(_bossMusic!, fadeDuration: 1.5f, loops: -1);
+Audio.CrossfadeMusic(_bossMusic!, duration: 1.5f, loops: -1);
 ```
 
 ---
@@ -407,6 +403,7 @@ Default bus names: `"sfx"` for sound effects, `"music"` for music components.
 ## Complete Example
 
 ```csharp
+using Brine2D.Assets;
 using Brine2D.Audio;
 using Brine2D.Core;
 using Brine2D.Engine;
@@ -414,8 +411,7 @@ using Brine2D.Input;
 
 public class AudioDemoScene : Scene
 {
-    private readonly ISoundLoader _soundLoader;
-    private readonly IMusicLoader _musicLoader;
+    private readonly IAssetLoader _assetLoader;
 
     private ISoundEffect? _jumpSound;
     private ISoundEffect? _hitSound;
@@ -423,17 +419,13 @@ public class AudioDemoScene : Scene
 
     private nint _loopingTrack;
 
-    public AudioDemoScene(ISoundLoader soundLoader, IMusicLoader musicLoader)
-    {
-        _soundLoader = soundLoader;
-        _musicLoader = musicLoader;
-    }
+    public AudioDemoScene(IAssetLoader assetLoader) => _assetLoader = assetLoader;
 
     protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
     {
-        _jumpSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
-        _hitSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/hit.wav", ct);
-        _backgroundMusic = await _musicLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
+        _jumpSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
+        _hitSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/hit.wav", ct);
+        _backgroundMusic = await _assetLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
 
         Audio.MasterVolume = 0.8f;
         Audio.MusicVolume = 0.6f;
@@ -508,11 +500,11 @@ private void ChangeGameState(GameState newState)
     switch (newState)
     {
         case GameState.Normal:
-            Audio.CrossfadeMusic(_normalMusic!, fadeDuration: 1.0f, loops: -1);
+            Audio.CrossfadeMusic(_normalMusic!, duration: 1.0f, loops: -1);
             break;
 
         case GameState.Boss:
-            Audio.CrossfadeMusic(_bossMusic!, fadeDuration: 0.5f, loops: -1);
+            Audio.CrossfadeMusic(_bossMusic!, duration: 0.5f, loops: -1);
             break;
 
         case GameState.Victory:
@@ -623,13 +615,14 @@ The sound couldn't be played — all tracks are in use and the new sound's prior
 
 | Method | Purpose |
 |--------|---------|
-| `GetOrLoadSoundAsync()` | Load sound effect |
-| `GetOrLoadMusicAsync()` | Load music track |
+| `GetOrLoadSoundAsync()` | Load sound effect (`IAssetLoader`) |
+| `GetOrLoadMusicAsync()` | Load music track (`IAssetLoader`) |
 | `PlaySound()` | Play sound, returns track handle |
 | `StopTrack()` / `PauseTrack()` / `ResumeTrack()` | Track lifecycle |
 | `SetTrackVolume()` / `SetTrackPan()` / `SetTrackPitch()` | Track properties |
 | `IsTrackAlive()` | Check if track is still playing |
 | `StopAllSounds()` / `PauseAllSounds()` / `ResumeAllSounds()` | Batch sound control |
+| `SuspendSounds()` / `ResumeSuspendedSounds()` | Pause playing sounds, later resume only those |
 | `PlayMusic()` / `CrossfadeMusic()` | Play or crossfade music |
 | `StopMusic(fadeDuration)` | Stop music with optional fade |
 | `PauseMusic()` / `ResumeMusic()` | Music lifecycle |
@@ -642,8 +635,8 @@ The sound couldn't be played — all tracks are in use and the new sound's prior
 
 ```csharp
 // Load audio (in OnLoadAsync)
-_jumpSound = await _soundLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
-_music = await _musicLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
+_jumpSound = await _assetLoader.GetOrLoadSoundAsync("assets/sounds/jump.wav", ct);
+_music = await _assetLoader.GetOrLoadMusicAsync("assets/music/background.ogg", ct);
 
 // Play audio
 Audio.PlaySound(_jumpSound!);
@@ -657,7 +650,7 @@ Audio.StopTrack(track);
 
 // Music
 Audio.PlayMusic(_music!, loops: -1);
-Audio.CrossfadeMusic(_bossMusic!, fadeDuration: 1.5f, loops: -1);
+Audio.CrossfadeMusic(_bossMusic!, duration: 1.5f, loops: -1);
 Audio.StopMusic(fadeDuration: 2.0f);
 
 // Volume control
@@ -679,6 +672,21 @@ Audio.SetBusVolume("ui", 0.5f);
 Audio.StopMusic();
 Audio.StopAllSounds();
 ```
+
+---
+
+## Pausing Audio with the World
+
+`AudioSystem` is a default system and keeps running while `World.IsPaused` is `true`. Sounds and music keep playing unless you opt in. Set `PauseSoundsWhenWorldPaused` to pause sound effects together with the world:
+
+```csharp
+protected override void OnEnter()
+{
+    World.GetSystem<AudioSystem>()!.PauseSoundsWhenWorldPaused = true;
+}
+```
+
+Sound effects resume when the world does. Music is not affected. See [Sound Effects](sound-effects.md#pausing-with-the-world) for the details and for `SuspendSounds` / `ResumeSuspendedSounds`.
 
 ---
 

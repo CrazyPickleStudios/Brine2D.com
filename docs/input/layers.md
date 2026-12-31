@@ -7,18 +7,49 @@ description: Priority-based input routing for UI and game input in Brine2D
 
 Input layers let you control which part of your game receives input first. When a dialog is open, it should consume input before the game logic sees it.
 
+The scene's `UICanvas` is already a layer (priority 1000), and the engine registers and removes it for you. You only write a layer of your own for input that is not part of the canvas.
+
+---
+
+## Is the UI using the click?
+
+A scene does not need to touch `InputLayerManager` to avoid click-through. These properties are true when the scene's canvas, or another input layer, took that input this frame:
+
+| Property | True when |
+|----------|-----------|
+| `UIConsumedMouse` | A click landed on a button, slider or other control, on a panel with `BlocksInput`, or a dialog, menu bar or context menu is open |
+| `UIConsumedKeyboard` | A text box has focus, a focused control handled the key (Tab, Enter, arrows), or a dialog, menu bar or context menu is open |
+| `UIConsumedGamepad` | The UI moved focus or activated a control with the D-pad, left stick, A or B |
+
+```csharp
+protected override void OnUpdate(GameTime gameTime)
+{
+    if (!UIConsumedMouse && Input.IsMouseButtonPressed(MouseButton.Left))
+    {
+        Shoot();
+    }
+}
+```
+
+There is no setup. They work from `OnUpdate` and `OnFixedUpdate`. If no `InputLayerManager` is registered, they report the canvas result directly.
+
+The canvas takes Tab only when it has a control to focus, and takes the D-pad, left stick, A and B only when they move focus or activate the focused control. A canvas with nothing focusable, such as a HUD of labels, leaves those inputs to your game. While a dialog is open, the canvas takes all of them. Use `UIConsumedKeyboard` and `UIConsumedGamepad` in scenes that show interactive UI.
+
+!!! note "Changed in 2.0"
+    In 1.x a scene had to register the canvas with the layer manager itself, or hit-test the UI by position, to keep a click on a button from also firing a game action. Check `UIConsumedMouse` instead and delete the position test.
+
 ---
 
 ## Setup
 
-First, call `UseInputLayers()` during app startup so `InputLayerManager` is registered in DI:
+`InputLayerManager` is registered by default, in windowed and headless hosts alike, so there is nothing to call at startup. `UseInputLayers()` is optional. It only makes sure the manager is registered and does not add a second one.
 
 ```csharp
 var builder = Brine2DApp.CreateBuilder(args);
-builder.UseInputLayers();
+builder.UseInputLayers(); // optional
 ```
 
-Then inject `InputLayerManager` into your scene:
+To register a layer of your own, inject `InputLayerManager` into your scene:
 
 ```csharp
 public class GameScene : Scene
@@ -98,13 +129,11 @@ protected override void OnExit()
 
 ## Processing Input Each Frame
 
-Call `ProcessInput()` once at the top of `OnUpdate`, then check the consumed flags:
+The game loop calls `ProcessInput()` once per frame, after the input state is updated and before any scene runs. Do not call it yourself: that runs every layer, including the canvas, a second time. In `OnUpdate`, read the consumed flags:
 
 ```csharp
 protected override void OnUpdate(GameTime gameTime)
 {
-    _layerManager.ProcessInput(); // Always first
-
     if (!_layerManager.KeyboardConsumed)
         HandleGameKeyboard();
 
@@ -138,8 +167,8 @@ protected override void OnUpdate(GameTime gameTime)
 
 ## Best Practices
 
-1. **Call `UseInputLayers()` at startup** before building the app
-2. **Always call `ProcessInput()` first** in `OnUpdate`
+1. **Use `UIConsumedMouse`, `UIConsumedKeyboard` and `UIConsumedGamepad`** to skip game input the canvas took
+2. **Leave `ProcessInput()` to the game loop**
 3. **Check consumption flags** before raw polling in the scene
 4. **Return `true` only when your layer truly handled the input**
 5. **Unregister layers in `OnExit`** to avoid stale handlers

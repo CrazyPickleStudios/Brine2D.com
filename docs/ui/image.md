@@ -59,17 +59,42 @@ The rendered pixel color is `Tint × texture.color` with alpha `Tint.A × Alpha`
 img.SourceRect = new Rectangle(0, 0, 32, 32); // first 32×32 tile
 ```
 
-When `MaintainAspectRatio` is on, the aspect ratio and scale come from `SourceRect`, not the whole texture. A region cut from a larger sheet or [texture atlas](../rendering/texture-atlasing.md#using-regions) keeps its own proportions:
+When `MaintainAspectRatio` is on, the aspect ratio and scale come from `SourceRect`, not the whole texture. A region cut from a larger sheet or [texture atlas](../rendering/texture-atlasing.md#using-regions) keeps its own proportions.
+
+When `Animator` is attached its current frame's source rect automatically overrides `SourceRect` each frame.
+
+---
+
+## Atlas regions
+
+`UIImage.FromRegion` creates an image from an `AtlasRegion`. It sets `Texture` to the atlas texture and `SourceRect` to the region's rectangle.
 
 ```csharp
 var region = atlas.GetRegion("heart");
-var icon   = new UIImage(region.AtlasTexture, new Vector2(8, 8), new Vector2(24, 24))
-{
-	SourceRect = region.SourceRect,
-};
+
+// Sized to the region
+var icon = UIImage.FromRegion(region, new Vector2(8, 8));
+
+// Explicit size
+var small = UIImage.FromRegion(region, new Vector2(8, 40), new Vector2(24, 24));
 ```
 
-When an `Animator` is attached its current frame's source rect automatically overrides `SourceRect` each frame.
+`SetRegion` points an existing image at a different region, for example to swap an icon:
+
+```csharp
+icon.SetRegion(atlas.GetRegion("heart_empty"));
+
+// Also resize the image to the new region
+icon.SetRegion(atlas.GetRegion("heart_empty"), autoSize: true);
+```
+
+| Member | Description |
+|--------|-------------|
+| `FromRegion(region, position)` | New image sized to the region |
+| `FromRegion(region, position, size)` | New image with an explicit size |
+| `SetRegion(region, autoSize = false)` | Retargets `Texture` and `SourceRect`; with `autoSize` the `Size` becomes the region's size. Throws `ArgumentNullException` for a `null` region |
+
+`AtlasRegion` is in `Brine2D.Rendering.TextureAtlas`.
 
 ---
 
@@ -98,7 +123,7 @@ img.MaintainAspectRatio = false;
 Attach a `SpriteAnimator` to drive frame-by-frame animation:
 
 ```csharp
-var sheet = renderer.LoadTexture("ui/icon_spin.png");
+var sheet = await _assets.GetOrLoadTextureAsync("assets/ui/icon_spin.png");
 var animator = new SpriteAnimator();
 animator.AddAnimation("spin", new SpriteAnimation(
 	frames: GenerateFrames(sheet, frameWidth: 32, frameHeight: 32, count: 8),
@@ -131,7 +156,7 @@ img.OnClick += () => OpenFullscreen();
 var logo = new UIImage(logoTexture, Vector2.Zero)
 {
 	Anchor       = UIAnchor.TopCenter,
-	AnchorOffset = new Vector2(-64, 20),
+	AnchorOffset = new Vector2(0, 20), // centered, 20 px from the top
 };
 ```
 
@@ -142,7 +167,7 @@ See [Positioning & Anchoring](positioning.md).
 ## Example: health icon bar
 
 ```csharp
-var heartTexture = renderer.LoadTexture("ui/heart.png");
+var heartTexture = await _assets.GetOrLoadTextureAsync("assets/ui/heart.png");
 
 for (int i = 0; i < maxHearts; i++)
 {

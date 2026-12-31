@@ -7,7 +7,7 @@ description: Pack many sprites into one texture at runtime with ITextureAtlasBui
 
 A texture atlas packs many small images into one texture. Sprites that share a texture can be drawn in the same batch, which means fewer texture switches and fewer draw calls.
 
-Brine2D builds atlases at runtime from image files. There is no pre-build step: point the builder at your files, and it packs them and uploads the result to the GPU.
+Brine2D builds atlases at runtime from image files. There is no pre-build step: point the builder at your files, and it packs them and uploads the result to the GPU. Relative paths resolve against `AssetOptions.BasePath`, which defaults to the build output folder, so the images must be copied there (see [Asset Paths](../assets/loading.md#asset-paths)).
 
 ---
 
@@ -71,7 +71,7 @@ public class GameScene : Scene
 |--------|---------|
 | `WithName(name)` | Name of the resulting collection |
 | `AddTexture(path, name?)` | Add one image. The region name defaults to the file name without extension |
-| `AddFolder(folder, pattern, recursive)` | Add every matching file. Defaults to `"*.png"`, not recursive |
+| `AddFolder(folder, pattern, recursive)` | Add every matching file. Defaults to `"*.png"`, not recursive. Regions are named by their path inside the folder (see [Region names](#region-names)) |
 | `WithMaxSize(w, h)` | Override the maximum atlas size |
 | `WithPadding(pixels)` | Override the padding |
 | `WithPowerOfTwo(bool)` | Override power-of-two rounding |
@@ -106,6 +106,29 @@ builder
 !!! warning "Before 1.2"
 	Regions were matched to images by name, so same-named files silently received the first image's pixels. From 1.2 this is an error instead.
 
+### Folders and sub-folders
+
+`AddFolder` names each region by its path relative to the folder, without the extension, using `/` separators. Files directly in the folder keep their plain name:
+
+```csharp
+builder.AddFolder("assets/sprites", recursive: true);
+// assets/sprites/hero.png          -> "hero"
+// assets/sprites/enemies/slime.png -> "enemies/slime"
+// assets/sprites/pickups/slime.png -> "pickups/slime"
+```
+
+!!! note "Changed in 2.0"
+	In 1.x a recursive `AddFolder` named `enemies/slime.png` just `slime`, so same-named files in different folders collided. Use `AddTexture(path, name)` if you want a different name.
+
+### Finding a region by path
+
+A region can also be found by the path it was added from, ignoring case. That lets a [Brine2D.Build](../assets/build-package.md) constant work as a lookup key:
+
+```csharp
+var hero = _atlases.GetRegion(Assets.Sprites.Hero);   // "assets/sprites/hero.png"
+var same = _atlases.GetRegion("hero");
+```
+
 ---
 
 ## Using regions
@@ -129,7 +152,13 @@ bool exists = _atlases.ContainsRegion("bullet");
 
 ### On a sprite
 
-Set the texture and source rectangle. Sprites that point at the same atlas texture batch together.
+`SetRegion` sets the texture and source rectangle together. Sprites that point at the same atlas texture batch together.
+
+```csharp
+player.AddComponent<SpriteComponent>(s => s.SetRegion(_atlases.GetRegion("player")));
+```
+
+`SetRegion(ITextureAtlas atlas, string regionName)` does the lookup for you when you have a single atlas rather than a collection. Setting `Texture` and `SourceRect` by hand works too:
 
 ```csharp
 var region = _atlases.GetRegion("player");
@@ -140,6 +169,8 @@ player.AddComponent<SpriteComponent>(s =>
 	s.SourceRect = region.SourceRect;
 });
 ```
+
+The component's `Region` property holds the last region assigned with `SetRegion`.
 
 ### In the UI
 
@@ -152,13 +183,38 @@ var icon = new UIImage(region.AtlasTexture, new Vector2(8, 8), new Vector2(24, 2
 };
 ```
 
-`UIImage` takes its aspect ratio from `SourceRect`, so a region from a non-square atlas keeps the shape of the original image.
+`UIImage` takes its aspect ratio from `SourceRect`, so a region from a non-square atlas keeps the shape of the original image. `UIImage.FromRegion(region, position)` and `SetRegion(region)` do the same assignment in one call; see [Image (UI)](../ui/image.md).
 
 ### Immediate drawing
 
 ```csharp
 _renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect);
 ```
+
+---
+
+## Atlases in a manifest
+
+An `AssetManifest` can declare an atlas, so it is built during `PreloadAsync` with the rest of a scene's assets:
+
+```csharp
+public class LevelAssets : AssetManifest
+{
+	public readonly AssetRef<ITextureAtlasCollection> Sprites =
+		Atlas("sprites", b => b.AddFolder("assets/sprites", recursive: true));
+}
+```
+
+The atlas is reference counted and disposed when the last manifest using it unloads, so you do not dispose it yourself. It needs `AddTextureAtlasing()`. See [Asset Manifests](../assets/manifests.md#texture-atlases).
+
+---
+
+## Headless mode
+
+Texture atlasing works in a [headless](choosing-renderer.md#headless-mode) host, so server code and tests can build atlases and look up regions. The builder reads each image's size from its file header (PNG, JPEG, GIF, BMP, WebP, QOI and TGA) and packs from those sizes. The resulting atlas carries no pixels.
+
+- An existing file in a format the header reader does not know gets a 1x1 region.
+- A missing file is skipped with a warning, as it is when windowed.
 
 ---
 
@@ -169,7 +225,8 @@ _renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect);
 | No textures added | `InvalidOperationException`: "Cannot build atlas: no textures added" |
 | Two images with the same name | `InvalidOperationException` naming both files |
 | An image larger than the maximum atlas size | `InvalidOperationException` naming the image, before any atlas is built |
-| A file that fails to load | Logged as a warning and skipped. If none load, `InvalidOperationException` |
+| A file that fails to load or does not exist | Logged as a warning and skipped. If none load, `InvalidOperationException` |
+| A folder passed to `AddFolder` that does not exist | Logged as a warning and nothing is added. Check it against `BasePath` |
 
 The size check allows for padding: an image fits when `width + 3 * padding` is within `MaxAtlasWidth` and `height + 3 * padding` is within `MaxAtlasHeight`. Raise the maximum with `WithMaxSize`, or shrink the image.
 
@@ -235,6 +292,7 @@ Two files resolve to the same region name. Pass a unique name to `AddTexture`.
 ## See Also
 
 - [Sprites & Textures](sprites.md)
+- [Asset Manifests](../assets/manifests.md)
 - [Image (UI)](../ui/image.md)
 - [Performance Optimization](../performance/optimization.md)
 - [What's New in 1.2](../whats-new/v-1.2.md)

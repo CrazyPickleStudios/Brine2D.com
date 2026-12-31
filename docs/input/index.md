@@ -116,7 +116,7 @@ if (Input.IsGamepadConnected())
 {
     if (Input.IsGamepadButtonPressed(GamepadButton.A)) Jump();
 
-    // Sticks return Vector2 with radial deadzone already applied (default 0.15)
+    // Sticks return Vector2 with radial deadzone already applied (default 0.2)
     var stick = Input.GetGamepadLeftStick();
     _position += stick * speed * deltaTime;
 
@@ -146,18 +146,17 @@ if (jumpAction.IsPressed(Input)) Jump();
 
 ### Input Layers (UI Priority)
 
-```csharp
-_inputLayerManager.RegisterLayer(myUiLayer);
+The scene's `UICanvas` is an input layer, and the engine wires it up for you. Scenes can ask whether the UI took the input this frame, so a click on a button does not also fire a game action:
 
+```csharp
 protected override void OnUpdate(GameTime gameTime)
 {
-    _inputLayerManager.ProcessInput();
-
-    if (!_inputLayerManager.KeyboardConsumed) HandleGameKeyboard();
-    if (!_inputLayerManager.MouseConsumed)    HandleGameMouse();
-    if (!_inputLayerManager.GamepadConsumed)  HandleGameGamepad();
+    if (!UIConsumedKeyboard) HandleGameKeyboard();
+    if (!UIConsumedMouse)    HandleGameMouse();
 }
 ```
+
+`UIConsumedGamepad` works the same way for gamepad input. The properties also work in `OnFixedUpdate`. For your own layers, register them with `InputLayerManager`, which is registered by default.
 
 [:octicons-arrow-right-24: Full guide: Input Layers](layers.md)
 
@@ -172,6 +171,7 @@ protected override void OnUpdate(GameTime gameTime)
 3. **Use `deltaTime` for movement** -- frame-rate independent
 4. **Use `IsKeyPressed()` for one-shot actions** -- jump, shoot, toggle
 5. **Use `IsKeyDown()` for continuous actions** -- movement, sprint
+6. **Check `UIConsumedMouse`** before treating a click as a game action when a `UICanvas` is on screen
 
 ```csharp
 protected override void OnUpdate(GameTime gameTime)

@@ -407,7 +407,7 @@ To draw one string with a specific font without changing the default, set `TextR
 2. **Use texture atlasing** - fewer texture switches means better batching
 3. **Minimize render target switches** - each switch flushes the current batch
 4. **Use scissor rects** for UI clipping instead of manual bounds checking
-5. **Press F3** to toggle the performance overlay (FPS, draw calls, memory)
+5. **Draw the performance overlay** to see FPS, draw calls and memory (see [Performance Monitoring](../performance/monitoring.md))
 
 ---
 

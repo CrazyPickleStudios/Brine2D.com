@@ -126,7 +126,6 @@ var loadBar = new UIProgressBar(new Vector2(0, 0), new Vector2(400, 24))
 	ShowPercentage        = true,
 	ProgressTextProvider  = (v, max) => $"Loading… {v / max * 100:0}%",
 	Anchor                = UIAnchor.MiddleCenter,
-	AnchorOffset          = new Vector2(-200, 0),
 };
 _canvas.Add(loadBar);
 ```

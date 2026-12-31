@@ -12,26 +12,16 @@ Learn how to measure, analyze, and optimize the performance of your Brine2D game
 ## Quick Start
 
 ```csharp
-// Enable performance monitoring
 var builder = GameApplication.CreateBuilder(args);
 
-builder.Services.AddBrine2D(options => { ... });
+// Registers PerformanceMonitor, PerformanceOverlay and ScopedProfiler
+builder.Services.AddPerformanceMonitoring();
 
-// Add performance monitoring
-builder.Services.AddPerformanceMonitoring(options =>
-{
-    options.EnableOverlay = true;
-    options.ShowFPS = true;
-    options.ShowFrameTime = true;
-    options.ShowMemory = true;
-    options.ShowDrawCalls = true;
-});
-
-var game = builder.Build();
+await using var game = builder.Build();
 await game.RunAsync<GameScene>();
 ```
 
-**Press F3** to toggle the performance overlay in-game.
+The services only measure what a scene feeds them. See [Monitoring](monitoring.md) for the `BeginFrame`/`EndFrame` calls and for drawing the overlay.
 
 ---
 
@@ -46,26 +36,17 @@ await game.RunAsync<GameScene>();
 
 ## Key Concepts
 
-### Performance Overlay (v0.9.0+)
+### Performance Overlay
 
-Built-in real-time performance monitoring:
+`PerformanceOverlay` draws FPS, frame time, draw calls, entity and sprite counts, and memory. Configure it through its properties:
 
 ```csharp
-builder.Services.AddPerformanceMonitoring(options =>
-{
-    options.EnableOverlay = true;       // Show overlay
-    options.Position = OverlayPosition.TopRight;
-    options.ShowFPS = true;             // Frames per second
-    options.ShowFrameTime = true;       // Frame duration (ms)
-    options.ShowMemory = true;          // Memory usage
-    options.ShowDrawCalls = true;       // Rendering stats
-    options.ShowEntityCount = true;     // Active entities
-});
+overlay.Position = OverlayPosition.TopRight;
+overlay.ShowDetailedStats = true;   // min/max/avg FPS, rendering stats, memory, frame time graph
+overlay.ShowSystemProfiling = true; // ScopedProfiler panel
 ```
 
-**Keyboard shortcuts:**
-- **F1** - Toggle overlay visibility
-- **F3** - Toggle detailed stats
+Bind the toggles to whatever keys you like. The overlay's help text mentions F1, F3 and F4, but those keys are only wired up in code you write.
 
 [:octicons-arrow-right-24: Learn more: Monitoring](monitoring.md)
 
@@ -121,10 +102,11 @@ var atlas = await _atlasBuilder.AddFolder("assets/sprites").BuildAsync(ct);
 // 2. Optimize update loop
 protected override void OnUpdate(GameTime gameTime)
 {
-    // Use cached queries (no allocation)
-    foreach (var (transform, velocity) in _movingEntities)
+    // Use a cached query (no allocation per frame)
+    var deltaTime = (float)gameTime.DeltaTime;
+    foreach (var (entity, transform, mover) in _movingEntities)
     {
-        transform.Position += velocity.Value * deltaTime;
+        transform.Position += mover.Velocity * deltaTime;
     }
 }
 
@@ -150,7 +132,7 @@ var bullet = _bulletPool.Get();  // Reuse instead of new
 
 ```csharp
 // Preload assets
-protected override async Task OnLoadAsync(CancellationToken ct)
+protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress)
 {
     // Load all assets upfront
     _sprites = await LoadAllSpritesAsync(ct);
@@ -233,32 +215,38 @@ Renderer.DrawTexture(region.AtlasTexture, position, region.SourceRect);  // Same
 **Solution:** Create once, reuse
 
 ```csharp
-// ❌ Bad - allocates every frame
+// ❌ Bad - builds a new query every frame
 protected override void OnUpdate(GameTime gameTime)
 {
-    foreach (var entity in World.Query<TransformComponent, VelocityComponent>().Execute())
+    foreach (var entity in World.Query().With<TransformComponent>().With<MoverComponent>().Execute())
     {
-        // Allocates new query each frame
+        // Allocates and re-evaluates the query each frame
     }
 }
 
 // ✅ Good - cached query
-private CachedQuery<TransformComponent, VelocityComponent> _movingEntities;
+private CachedEntityQuery<TransformComponent, MoverComponent>? _movingEntities;
 
-protected override Task OnLoadAsync(CancellationToken ct)
+protected override void OnEnter()
 {
-    _movingEntities = World.CreateCachedQuery<TransformComponent, VelocityComponent>();
-    return Task.CompletedTask;
+    _movingEntities = World.CreateCachedQuery<TransformComponent, MoverComponent>().Build();
 }
 
 protected override void OnUpdate(GameTime gameTime)
 {
-    foreach (var (transform, velocity) in _movingEntities)
+    foreach (var (entity, transform, mover) in _movingEntities!)
     {
-        // Zero allocation!
+        // No allocation, rebuilt only when components change
     }
 }
+
+protected override void OnExit()
+{
+    _movingEntities?.Dispose();
+}
 ```
+
+Create the query with `Build()` and dispose it when you are done with it (in `OnExit` for a scene, in `Dispose` for a system). `MoverComponent` here is a component you define yourself.
 
 [:octicons-arrow-right-24: Learn more: ECS Queries](../ecs/queries.md)
 
@@ -298,11 +286,11 @@ _bulletPool.Return(bullet);  // ✅ Return for reuse
 
 ---
 
-### 4. Spatial Partitioning
+### 4. Let the Physics World Find Pairs
 
 **Problem:** Collision checks all vs all = O(n²)
 
-**Solution:** Only check nearby objects
+**Solution:** Give entities a `PhysicsBodyComponent` and react to its events. Box2D does the broad phase.
 
 ```csharp
 // ❌ Bad - O(n²)
@@ -314,22 +302,14 @@ foreach (var a in _allEntities)
     }
 }
 
-// ✅ Good - spatial grid
-var grid = new SpatialGrid(cellSize: 100);
-foreach (var entity in _entities)
+// ✅ Good - only touching pairs are reported
+body.OnCollisionEnter += (other, contact) =>
 {
-    grid.Add(entity);
-}
-
-foreach (var entity in _entities)
-{
-    var nearby = grid.GetNearby(entity);  // Only nearby entities
-    foreach (var other in nearby)
-    {
-        if (CheckCollision(entity, other)) { }
-    }
-}
+    // Called for pairs that actually touched
+};
 ```
+
+For "what is near this point" questions, use `PhysicsWorld` queries such as `OverlapCircleAll`. See [Collision](../collision/system.md).
 
 ---
 
@@ -342,17 +322,13 @@ foreach (var entity in _entities)
 ```csharp
 protected override void OnUpdate(GameTime gameTime)
 {
-    // Only update entities near camera
-    var cameraViewport = GetCameraViewport();
-    
-    foreach (var entity in World.Entities)
+    // Only run expensive logic for enemies near the player
+    foreach (var enemy in World.Query()
+        .With<EnemyComponent>()
+        .WithinRadius(_player.GetComponent<TransformComponent>()!.Position, 800f)
+        .Execute())
     {
-        var transform = entity.GetComponent<TransformComponent>();
-        
-        if (IsInViewport(transform.Position, cameraViewport))
-        {
-            entity.OnUpdate(gameTime);  // Only update visible
-        }
+        enemy.GetComponent<EnemyComponent>()!.Think(gameTime);
     }
 }
 ```
@@ -364,7 +340,7 @@ protected override void OnUpdate(GameTime gameTime)
 ### Built-In Performance Overlay
 
 ```csharp
-// F3 to toggle overlay showing:
+// PerformanceOverlay (see Monitoring) shows:
 // - FPS
 // - Frame time
 // - Draw calls
@@ -377,7 +353,7 @@ protected override void OnUpdate(GameTime gameTime)
 ### .NET Profilers
 
 | Tool | Platform | Use For |
-|---|---|
+|---|---|---|
 | **dotTrace** | Windows/macOS | CPU profiling |
 | **dotMemory** | Windows/macOS | Memory profiling |
 | **PerfView** | Windows | CPU/GC analysis (free) |
@@ -397,22 +373,25 @@ protected override void OnUpdate(GameTime gameTime)
 
 ```csharp
 // ✅ Good performance pattern
-protected override async Task OnLoadAsync(CancellationToken ct)
+protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress)
 {
     // Preload everything
     _sprites = await LoadSpritesAsync(ct);
     _atlas = await BuildAtlasAsync(_sprites, ct);
-    
+}
+
+protected override void OnEnter()
+{
     // Create cached queries
-    _movingEntities = World.CreateCachedQuery<TransformComponent, VelocityComponent>();
+    _movingEntities = World.CreateCachedQuery<TransformComponent, MoverComponent>().Build();
 }
 
 protected override void OnUpdate(GameTime gameTime)
 {
-    // Zero allocation update loop
-    foreach (var (transform, velocity) in _movingEntities)
+    // No allocation in the update loop
+    foreach (var (entity, transform, mover) in _movingEntities!)
     {
-        transform.Position += velocity.Value * (float)gameTime.DeltaTime;
+        transform.Position += mover.Velocity * (float)gameTime.DeltaTime;
     }
 }
 ```
@@ -424,7 +403,7 @@ protected override void OnUpdate(GameTime gameTime)
 1. **Don't optimize prematurely** - Measure first
 2. **Don't allocate in update loop** - Use pooling/caching
 3. **Don't load assets in OnUpdate()** - Preload in OnLoadAsync()
-4. **Don't check all vs all** - Use spatial partitioning
+4. **Don't check all vs all** - Use physics events and queries
 5. **Don't ignore the profiler** - Data beats intuition
 
 ```csharp
@@ -432,7 +411,7 @@ protected override void OnUpdate(GameTime gameTime)
 protected override void OnUpdate(GameTime gameTime)
 {
     // Allocation every frame
-    var query = World.Query<TransformComponent>().Execute();  // Allocates
+    var query = World.Query().With<TransformComponent>().Execute();  // Allocates
     
     // Loading in update
     var texture = await _assets.GetOrLoadTextureAsync("sprite.png");  // Lag!
@@ -459,7 +438,10 @@ protected override void OnUpdate(GameTime gameTime)
 **Solution:** Check V-Sync settings
 
 ```csharp
-builder.Configure(options =>`n{`n    options.Rendering.VSync = true;`n});
+builder.Configure(options =>
+{
+    options.Rendering.VSync = true;
+});
 ```
 
 ---
@@ -488,7 +470,7 @@ private List<Entity> _enemies = new();
 
 **Solutions:**
 
-1. Enable GC stats in overlay (F3)
+1. Show detailed stats in the overlay (`ShowDetailedStats`) to see GC counts
 2. Reduce allocations (object pooling)
 3. Increase Gen0 threshold (advanced)
 
@@ -505,7 +487,7 @@ Logger.LogInformation("Gen0: {Gen0}, Gen1: {Gen1}, Gen2: {Gen2}",
 ## Performance Targets
 
 | Metric | Target | Acceptable | Poor |
-|---|---|
+|---|---|---|---|
 | **FPS** | 60 | 45-60 | <45 |
 | **Frame Time** | <16.67ms | <22ms | >22ms |
 | **Draw Calls** | <50 | <100 | >100 |

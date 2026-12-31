@@ -157,6 +157,8 @@ style H fill:#4a3d1f,stroke:#ce9178,stroke-width:2px,color:#fff
 style I fill:#4a3d1f,stroke:#ce9178,stroke-width:2px,color:#fff
 ```
 
+The scene's `OnUpdate` is followed by `World.Update`, which runs the update systems and then the behaviors. Fixed steps run `OnFixedUpdate` and `World.FixedUpdate`. While a scene transition is active, none of this runs for the scene. While `World.IsPaused` is `true`, the world skips its update and fixed-update systems and behaviors except those that set `RunsWhenPaused`, but the scene's own `OnUpdate` and `OnFixedUpdate` still run and rendering continues. See [Pausing the World](../ecs/systems.md#pausing-the-world).
+
 ---
 
 ### Phase 4: Rendering
@@ -200,7 +202,7 @@ style K fill:#4a2d4a,stroke:#c586c0,stroke-width:2px,color:#fff
 style L fill:#264f78,stroke:#4fc1ff,stroke-width:2px,color:#fff
 ```
 
-Since 1.3 the render step has more stages than the diagram shows. In order, a frame runs `World.Render` and `OnRender`, scene post-processing, `OnRenderOverlay` plus any scene transition, `OnRenderUI`, and then `EndFrame`. `OnRenderOverlay` and `OnRenderUI` draw after post-processing, and under a fixed design resolution `OnRenderUI` draws at the window's native resolution. See [Render Phases](../rendering/viewport.md#render-phases).
+Since 1.3 the render step has more stages than the diagram shows. In order, a frame runs `World.Render` and `OnRender`, scene post-processing, `OnRenderOverlay`, the scene canvas and `OnRenderUI`, any scene transition, and then `EndFrame`. `OnRenderOverlay` and `OnRenderUI` draw after post-processing, and under a fixed design resolution `OnRenderUI` draws at the window's native resolution. The transition draws last, so it covers the UI. See [Render Phases](../rendering/viewport.md#render-phases) and [Scene Transitions](../scenes/transitions.md#draw-order).
 
 ---
 
@@ -695,9 +697,9 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
 ## Next Steps
 
 - **[Scene Management](scenes.md)** - Understand scene lifecycle
-- **[Input System](../guides/input.md)** - Master input handling
-- **[Rendering](../guides/rendering/index.md)** - Optimize draw calls
-- **[Performance](../guides/performance.md)** - Profile and optimize
+- **[Input System](../input/index.md)** - Keyboard, mouse and gamepad input
+- **[Rendering](../rendering/index.md)** - Sprites, text, particles and cameras
+- **[Performance](../performance/index.md)** - Profile and optimize
 
 ---
 

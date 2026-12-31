@@ -183,21 +183,13 @@ You should see a window with "Brine2D works!" displayed.
 
 ## Platform Setup
 
+The SDL3 libraries (SDL3, SDL_image, SDL_ttf, SDL_mixer and SDL_shadercross) come from per-platform NuGet packages that Brine2D references, so you do not install SDL yourself on any platform. Brine2D has no prerelease package dependencies.
+
 ### Windows
 
 Brine2D works out of the box on Windows. No additional setup needed.
 
 ### Linux
-
-Install SDL3 development packages:
-
-```sh
-# Ubuntu/Debian
-sudo apt install libsdl3-dev
-
-# Fedora
-sudo dnf install SDL3-devel
-```
 
 Text shaping uses the system HarfBuzz and FreeType libraries. Most desktop distributions already have them, but install them if text fails to draw:
 
@@ -211,10 +203,10 @@ sudo dnf install harfbuzz freetype
 
 ### macOS
 
-Install SDL3, HarfBuzz and FreeType via Homebrew:
+Install HarfBuzz and FreeType via Homebrew:
 
 ```sh
-brew install sdl3 harfbuzz freetype
+brew install harfbuzz freetype
 ```
 
 ---
@@ -254,8 +246,9 @@ FileNotFoundException: Could not find file 'assets/player.png'
 **Solution:**
 
 1. **Check file location**:
-   - Assets must be relative to **executable location**
+   - Relative asset paths resolve against `AssetOptions.BasePath`, which defaults to the **executable folder** (`AppContext.BaseDirectory`), not the current directory
    - Default: `bin/Debug/net10.0/`
+   - On Linux and macOS the file name must match the case exactly
 
 2. **Copy assets to output**:
 
@@ -332,8 +325,8 @@ FileNotFoundException: Could not find file 'assets/player.png'
 
 **Platform notes:**
 - **Windows**: Works out of the box
-- **Linux**: Requires SDL3 dev packages, plus HarfBuzz and FreeType
-- **macOS**: Requires Homebrew SDL3, HarfBuzz and FreeType
+- **Linux**: Requires the system HarfBuzz and FreeType libraries
+- **macOS**: Requires HarfBuzz and FreeType from Homebrew
 
 ---
 

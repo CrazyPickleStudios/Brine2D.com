@@ -1,20 +1,20 @@
 ---
 title: Builder Pattern
-description: Master the GameApplicationBuilder for configuring your Brine2D games
+description: Configure a Brine2D game with GameApplicationBuilder
 ---
 
 # Builder Pattern
 
-The **Builder Pattern** in Brine2D provides a fluent, ASP.NET-style API for configuring your game. If you've used `WebApplicationBuilder`, you'll feel right at home!
+`GameApplicationBuilder` configures a Brine2D game in the same style as ASP.NET's `WebApplicationBuilder`. It wraps a .NET `HostApplicationBuilder`, so services, logging and the host environment work the way they do in any .NET host.
 
 ## Overview
 
 ```mermaid
 graph LR
     A["GameApplication.CreateBuilder()"] --> B["GameApplicationBuilder"]
-    B --> C["Configure Services"]
-    B --> D["Configure Logging"]
-    B --> E["Configure Configuration"]
+    B --> C["Configure options"]
+    B --> D["Register services"]
+    B --> E["Add scenes"]
     C --> F["builder.Build()"]
     D --> F
     E --> F
@@ -22,772 +22,290 @@ graph LR
     G --> H["game.RunAsync&lt;Scene&gt;()"]
 
     style A fill:#1e3a5f,stroke:#569cd6,stroke-width:2px,color:#fff
-style B fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
-style C fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
-style D fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
-style E fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
-style F fill:#4a2d4a,stroke:#c586c0,stroke-width:2px,color:#fff
-style G fill:#4a3d1f,stroke:#ce9178,stroke-width:2px,color:#fff
-style H fill:#264f78,stroke:#4fc1ff,stroke-width:2px,color:#fff
+    style B fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
+    style C fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
+    style D fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
+    style E fill:#3d3d2a,stroke:#dcdcaa,stroke-width:2px,color:#fff
+    style F fill:#4a2d4a,stroke:#c586c0,stroke-width:2px,color:#fff
+    style G fill:#4a3d1f,stroke:#ce9178,stroke-width:2px,color:#fff
+    style H fill:#264f78,stroke:#4fc1ff,stroke-width:2px,color:#fff
 ```
 
 ---
 
 ## Basic Usage
 
-### Minimal Setup (Recommended)
-
 ```csharp
 using Brine2D.Hosting;
-using Brine2D.SDL;
 
-// Step 1: Create builder
 var builder = GameApplication.CreateBuilder(args);
 
-// Step 2: Add Brine2D with sensible defaults
-// This includes: SDL3 backend, GPU rendering, input, application lifetime
 builder.Configure(options =>
 {
     options.Window.Title = "My Game";
     options.Window.Width = 1280;
     options.Window.Height = 720;
-    // Defaults: VSync enabled, auto GPU driver selection
 });
 
-// Step 3: Register your game scene
 builder.AddScene<GameScene>();
 
-// Step 4: Build application
-var game = builder.Build();
-
-// Step 5: Run
+await using var game = builder.Build();
 await game.RunAsync<GameScene>();
 ```
 
-**That's it!** Five simple steps to a working game.
-
-### Power User Setup (Advanced)
-
-For scenarios where you need fine-grained control (custom backends, testing, dependency injection):
-
-```csharp
-// Granular service registration - opt out of defaults
-var builder = GameApplication.CreateBuilder(args);
-
-// Register services individually
-builder.Services.AddBrineCore();           // Core engine services
-builder.Services.AddBrineEngine();         // Game loop, scene manager
-// SDL3 window management
-// Input handling
-builder.Configure(options => 
-{
-    options.Window.Title = "My Game";
-    options.Rendering.PreferredGPUDriver = GPUDriver.Vulkan; // Force specific driver
-});
-
-// Inject custom services
-builder.Services.AddSingleton<IMyCustomService, MyCustomService>();
-
-builder.AddScene<GameScene>();
-var game = builder.Build();
-await game.RunAsync<GameScene>();
-```
-
-**When to use granular setup:**
-- Testing scenarios (mock rendering/input)
-- Custom platform implementations
-- Selective feature inclusion
-- Advanced dependency injection scenarios
+`Build()` registers the engine, the SDL3 window, rendering, input and audio backends, and validates your configuration. You do not call separate `AddRendering` or `AddInput` methods. Everything else is optional and added through `builder.Services`.
 
 ---
 
-## GameApplicationBuilder
+## Builder Members
 
-The builder wraps `HostApplicationBuilder` (from `Microsoft.Extensions.Hosting`) and adds game-specific defaults.
+| Member | Purpose |
+|---|---|
+| `Services` | The `IServiceCollection` for your own services and optional engine features |
+| `Logging` | The `ILoggingBuilder`. Console logging at `Information` is on by default |
+| `HostEnvironment` | The `IHostEnvironment`, for example `IsDevelopment()` |
+| `Configure(Action<Brine2DOptions>)` | Window, rendering, ECS, audio, asset and save options |
+| `AddScene<T>()` | Registers a scene as a transient service and validates its dependencies at `Build()` |
+| `AddScenes(Action<SceneBuilder>)` | Registers several scenes with `.Add<T>()` calls |
+| `ConfigureScene(Action<IEntityWorld>)` | Runs against every scene's world after the default systems are added |
+| `AddDefaultSystem<T>()` | Adds a system to every scene's world |
+| `ExcludeDefaultSystem<T>()` | Stops a default system from being added to any scene |
+| `ConfigureBrine2D(Action<Brine2DBuilder>)` | Enables optional subsystems such as `UseInputLayers()` |
+| `UseFallbackScene<T>()` | Replaces the scene shown when a scene fails to load |
+| `Build()` | Validates everything and returns the `GameApplication` |
 
-### Constructor (Internal)
-
-```csharp
-internal GameApplicationBuilder(string[] args)
-{
-    _hostBuilder = Host.CreateApplicationBuilder(args);
-
-    // 1. Configure default settings
-    Configuration.AddJsonFile("gamesettings.json", optional: true, reloadOnChange: true);
-    Configuration.AddJsonFile($"gamesettings.{Environment}.json", optional: true, reloadOnChange: true);
-
-    // 2. Add core engine services
-    Services.AddBrineEngine();
-
-    // 3. Add default logging
-    Logging.AddConsole();
-    Logging.SetMinimumLevel(LogLevel.Information);
-}
-```
-
-**What it does:**
-1. ? Loads `gamesettings.json` automatically
-2. ? Registers core engine services (GameLoop, SceneManager, etc.)
-3. ? Sets up console logging
-4. ? Supports environment-specific configs
+`GameApplicationBuilder` does not expose a `Configuration` property. Set options in code with `Configure`.
 
 ---
 
-## Builder Properties
+## Options
 
-### 1. Services (IServiceCollection)
-
-**Purpose:** Register services for dependency injection
+`Configure` receives the `Brine2DOptions` instance. Mutate the nested option objects instead of replacing them, because `Window`, `Rendering`, `ECS`, `Audio`, `Assets` and `Saves` are `init`-only.
 
 ```csharp
-public IServiceCollection Services => _hostBuilder.Services;
-```
-
-**Usage:**
-
-```csharp
-// Register singleton services
-builder.Services.Configure();
-// Register scoped services (per-scene)
-builder.Services.AddCollisionSystem();
-builder.Services.AddUICanvas();
-
-// Register transient services (scenes)
-builder.AddScene<MenuScene>();
-builder.AddScene<GameScene>();
-```
-
-**See also:** [Dependency Injection](dependency-injection.md)
-
----
-
-### 2. Configuration (ConfigurationManager)
-
-**Purpose:** Access configuration from JSON files, environment variables, command-line args
-
-```csharp
-public ConfigurationManager Configuration => _hostBuilder.Configuration;
-```
-
-**Usage:**
-
-```csharp
-// Read configuration values
-var windowTitle = builder.Configuration["Rendering:WindowTitle"];
-var windowWidth = builder.Configuration.GetValue<int>("Rendering:WindowWidth");
-
-// Bind configuration to options
-builder.Services.Configure<RenderingOptions>(
-    builder.Configuration.GetSection("Rendering"));
-
-// Add custom configuration sources
-builder.Configuration.AddJsonFile("custom-settings.json");
-builder.Configuration.AddEnvironmentVariables("MYGAME_");
-```
-
-**Configuration hierarchy:**
-1. `gamesettings.json` (base settings)
-2. `gamesettings.{Environment}.json` (environment-specific)
-3. Environment variables
-4. Command-line arguments (highest priority)
-
----
-
-### 3. Logging (ILoggingBuilder)
-
-**Purpose:** Configure logging providers and levels
-
-```csharp
-public ILoggingBuilder Logging => _hostBuilder.Logging;
-```
-
-**Usage:**
-
-```csharp
-// Set minimum log level
-builder.Logging.SetMinimumLevel(LogLevel.Debug);
-
-// Clear default providers
-builder.Logging.ClearProviders();
-
-// Add specific providers
-builder.Logging.AddConsole();
-builder.Logging.AddDebug();
-
-// Filter by category
-builder.Logging.AddFilter("Brine2D", LogLevel.Trace);
-builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
-```
-
-**Log levels:**
-
-| Level | When to Use |
-|-------|-------------|
-| `Trace` | Extremely detailed (every frame) |
-| `Debug` | Debugging during development |
-| `Information` | **Default** - general info |
-| `Warning` | Potential issues |
-| `Error` | Errors that need attention |
-| `Critical` | Fatal errors |
-
----
-
-### 4. Environment (IHostEnvironment)
-
-**Purpose:** Detect runtime environment (Development, Production, etc.)
-
-```csharp
-public IHostEnvironment Environment => _hostBuilder.Environment;
-```
-
-**Usage:**
-
-```csharp
-if (builder.Environment.IsDevelopment())
-{
-    // Enable debug features
-    builder.Logging.SetMinimumLevel(LogLevel.Debug);
-    builder.Services.AddDeveloperTools();
-}
-
-if (builder.Environment.IsProduction())
-{
-    // Optimize for release
-    builder.Logging.SetMinimumLevel(LogLevel.Warning);
-}
-
-// Get environment name
-var envName = builder.Environment.EnvironmentName; // "Development", "Production", etc.
-```
-
-**Set environment:**
-
-```bash
-# Command line
-DOTNET_ENVIRONMENT=Development dotnet run
-
-# Or in launchSettings.json (Visual Studio)
-"environmentVariables": {
-  "DOTNET_ENVIRONMENT": "Development"
-}
-```
-
----
-
-## Build Method
-
-**Purpose:** Creates the final `GameApplication` instance
-
-```csharp
-public GameApplication Build()
-{
-    var host = _hostBuilder.Build();
-    return new GameApplication(host);
-}
-```
-
-**What it does:**
-1. Finalizes service registrations
-2. Builds the DI container
-3. Creates the `IHost` instance
-4. Wraps it in `GameApplication`
-
-**After `Build()`, you cannot modify the builder!**
-
-```csharp
-var game = builder.Build();
-
-// ? Too late! Container is sealed
-builder.AddScene<NewScene>(); // Throws exception
-```
-
----
-
-## Common Configuration Patterns
-
-### Pattern 1: Service Registration
-
-```csharp
-var builder = GameApplication.CreateBuilder(args);
-
-// Chain service registrations
-builder.Services
-    .AddInputLayerManager()
-    .AddInput();
-
 builder.Configure(options =>
 {
     options.Window.Title = "My Game";
     options.Window.Width = 1920;
     options.Window.Height = 1080;
+    options.Window.Resizable = true;
+
     options.Rendering.VSync = true;
+    options.Rendering.TargetFPS = 0;               // 0 = no cap
+    options.Rendering.PreferredGPUDriver = GPUDriver.Auto;
+
+    options.Saves.ApplicationName = "MyGame";
 });
+```
 
-// Scoped services
-builder.Services.AddCollisionSystem();
-builder.Services.AddUICanvas();
+| Property | Default |
+|---|---|
+| `Window.Title` | `"Brine2D Game"` |
+| `Window.Width`, `Window.Height` | 1280, 720 |
+| `Window.Resizable` | `true` |
+| `Window.Fullscreen`, `Maximized`, `Borderless` | `false` |
+| `Rendering.VSync` | `true` |
+| `Rendering.PreferredGPUDriver` | `GPUDriver.Auto` |
+| `Rendering.TargetFPS` | 0 (uncapped) |
+| `Rendering.MaxDeltaTimeMs` | 100 |
+| `Headless` | `false` |
+| `ShutdownTimeoutSeconds` | 5 |
+| `LoadingScreenMinimumDisplayMs` | 200 |
 
-// Scenes
-builder.AddScene<MenuScene>();
-builder.AddScene<GameScene>();
-builder.AddScene<PauseScene>();
+`Build()` validates the options and throws `GameConfigurationException` with every problem listed if any value is out of range.
+
+!!! note "Changed in 2.0"
+    `UICanvas` is registered and driven by the engine by default. You do not call `AddUICanvas()` or update and render the canvas yourself.
+
+### Headless Mode
+
+Set `Headless = true` to run with no window, input, audio or rendering. This is for dedicated servers and automated tests.
+
+```csharp
+builder.Configure(options => options.Headless = true);
 ```
 
 ---
 
-### Pattern 2: Configuration Binding
+## Registering Services
+
+Register your own services on `builder.Services`. Use `AddScoped` for services that should live as long as one scene (a new instance per scene, disposed on exit) and `AddSingleton` for services that live as long as the game.
 
 ```csharp
-// gamesettings.json
+using System.Numerics;
+using Brine2D.Physics;
+using Brine2D.Rendering.SDL;
+using Brine2D.Tilemap;
+
+builder.Services.AddLetterbox(1280, 720);
+builder.Services.AddTextureAtlasing();
+builder.Services.AddTilemapServices();
+builder.Services.AddPhysics(options => options.Gravity = new Vector2(0f, 2000f));
+
+builder.Services.AddSingleton<GameActions>();
+builder.Services.AddScoped<GameSprites>();
+```
+
+Common optional features:
+
+| Call | Adds |
+|---|---|
+| `AddLetterbox(width, height)` | A fixed design resolution scaled to the window with bars |
+| `AddTextureAtlasing()` | Texture atlas building and loading |
+| `AddTilemapServices()` | Tilemap loading |
+| `AddPhysics(options => ...)` | Gravity, layers and thresholds for Box2D |
+| `AddPerformanceMonitoring()` | The `PerformanceMonitor` service |
+
+`AddPhysics` only configures physics. `PhysicsWorld` and `Box2DPhysicsSystem` are always registered. See [Dependency Injection](dependency-injection.md) for lifetimes and how scenes receive services.
+
+---
+
+## Scenes
+
+```csharp
+builder.AddScene<MenuScene>();
+builder.AddScene<GameScene>();
+
+// or
+builder.AddScenes(scenes => scenes
+    .Add<MenuScene>()
+    .Add<GameScene>());
+```
+
+Registering a scene is optional, but it lets `Build()` check the scene's constructor dependencies before the window opens. A scene that needs a service nobody registered fails at startup with a message naming the scene and the missing service, instead of failing the first time you switch to it.
+
+---
+
+## Configuring Every Scene
+
+Each scene gets its own `IEntityWorld` with the default systems already added. Use these builder methods to change that for the whole game:
+
+```csharp
+// Turn a default system off (it stays registered and can be re-enabled)
+builder.ConfigureScene(world =>
+    world.GetSystem<ParticleSystem>()!.IsEnabled = false);
+
+// Never create a default system at all
+builder.ExcludeDefaultSystem<ParticleSystem>();
+
+// Add your own system to every scene
+builder.AddDefaultSystem<FogOfWarSystem>();
+builder.AddDefaultSystem<FogOfWarSystem>(s => s.Radius = 200f);
+```
+
+`ConfigureScene` delegates run in order and are additive. If one throws, the others still run and the errors are reported together in a `GameConfigurationException`.
+
+---
+
+## Optional Subsystems
+
+`ConfigureBrine2D` exposes `Brine2DBuilder`, which carries `Use*()` extension methods for optional subsystems:
+
+```csharp
+builder.ConfigureBrine2D(b => b.UseInputLayers());
+```
+
+---
+
+## Logging and Environment
+
+```csharp
+builder.Logging.SetMinimumLevel(LogLevel.Debug);
+builder.Logging.AddFilter("Brine2D", LogLevel.Trace);
+
+if (builder.HostEnvironment.IsDevelopment())
 {
-  "Rendering": {
-    "Title": "My Game",
-    "Width": 1280,
-    "Height": 720,
-    "VSync": true,
-  }
+    builder.Logging.SetMinimumLevel(LogLevel.Debug);
+}
+```
+
+The builder starts with the console provider at `Information`. Call `builder.Logging.ClearProviders()` first if you want to replace it.
+
+The host environment comes from the `DOTNET_ENVIRONMENT` variable and is `Production` when the variable is not set:
+
+```bash
+# PowerShell
+$env:DOTNET_ENVIRONMENT = "Development"
+
+# Bash
+export DOTNET_ENVIRONMENT=Development
+```
+
+---
+
+## Grouping Registrations
+
+Put related registrations in an extension method so `Program.cs` stays short:
+
+```csharp
+public static class MyGameExtensions
+{
+    public static IServiceCollection AddMyGame(this IServiceCollection services)
+    {
+        services.AddLetterbox(1280, 720);
+        services.AddTextureAtlasing();
+        services.AddSingleton<GameActions>();
+        services.AddScoped<LevelState>();
+        return services;
+    }
 }
 
 // Program.cs
-builder.Configure(options =>
-{
-    // Bind from config section
-    builder.Configuration.GetSection("Rendering").Bind(options);
-    
-    // Override specific values
-    options.Window.Title = "My Awesome Game"; // Overrides JSON value
-});
-```
-
----
-
-### Pattern 3: Environment-Specific Configuration
-
-```csharp
 var builder = GameApplication.CreateBuilder(args);
-
-if (builder.Environment.IsDevelopment())
-{
-    // Development-only services
-    builder.Services.AddSingleton<IDebugOverlay, DebugOverlay>();
-    
-    // Verbose logging
-    builder.Logging.SetMinimumLevel(LogLevel.Debug);
-    
-    // Enable hot reload (if supported)
-    builder.Configuration.AddJsonFile("gamesettings.Development.json", 
-        optional: true, 
-        reloadOnChange: true);
-}
-else
-{
-    // Production optimizations
-    builder.Logging.SetMinimumLevel(LogLevel.Warning);
-    
-    // Disable debug features
-    builder.Services.Configure<RenderingOptions>(o => o.VSync = true);
-}
-```
-
-**File structure:**
-
-```
-MyGame/
-+-- gamesettings.json                 # Base config (all environments)
-+-- gamesettings.Development.json     # Dev overrides
-+-- gamesettings.Production.json      # Prod overrides
-+-- Program.cs
-```
-
----
-
-### Pattern 4: Custom Extension Methods
-
-Create your own fluent API:
-
-```csharp
-// MyGameExtensions.cs
-public static class MyGameExtensions
-{
-    public static IServiceCollection AddMyGame(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        // Use AddBrine2D for typical setup
-        services.AddBrine2D(options =>
-        {
-            configuration.GetSection("Rendering").Bind(options);
-        });
-        
-        // Add optional audio
-        services.AddAudio();
-        
-        // Add additional game systems
-        services.AddCollisionSystem();
-        services.AddUICanvas();
-        
-        // Custom systems
-        services.AddSingleton<IEnemyFactory, EnemyFactory>();
-        services.AddScoped<ILevelManager, LevelManager>();
-        
-        return services;
-    }
-    
-    // Or power user approach with granular control
-    public static IServiceCollection AddMyGameAdvanced(
-        this IServiceCollection services,
-        IConfiguration configuration)
-    {
-        // Register services individually for fine-grained control
-        services.AddInputLayerManager().AddInput();
-        services.AddAudio();
-        
-        services.Configure(options =>
-        {
-            configuration.GetSection("Rendering").Bind(options);
-            options.Rendering.PreferredGPUDriver = GPUDriver.Vulkan; // Force specific driver
-        });
-        
-        // Custom systems
-        services.AddSingleton<IEnemyFactory, EnemyFactory>();
-        services.AddScoped<ILevelManager, LevelManager>();
-        
-        return services;
-    }
-}
-
-// Program.cs - Now super clean!
-var builder = GameApplication.CreateBuilder(args);
-builder.Services.AddMyGame(builder.Configuration);
+builder.Services.AddMyGame();
 builder.AddScene<GameScene>();
 
-var game = builder.Build();
+await using var game = builder.Build();
 await game.RunAsync<GameScene>();
 ```
 
 ---
 
-## Complete Example
+## Build and Run
 
-Here's a real-world configuration:
+`Build()` can be called once. It registers the engine, applies your `ConfigureBrine2D` delegates, registers the backend services, validates the options, your registrations and every registered scene, and builds the host. After that the builder is locked:
 
 ```csharp
-using Brine2D.Audio.SDL;
-using Brine2D.Core.Collision;
-using Brine2D.Core.Tilemap;
-using Brine2D.Hosting;
-using Brine2D.Input;
-using Brine2D.Input.SDL;
-using Brine2D.Rendering.SDL;
-using Brine2D.SDL;
-using Brine2D.UI;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using MyGame;
-
-// ========================================
-// STEP 1: Create Builder
-// ========================================
-var builder = GameApplication.CreateBuilder(args);
-
-// ========================================
-// STEP 2: Configure Logging
-// ========================================
-builder.Logging.ClearProviders();
-builder.Logging.AddConsole();
-
-if (builder.Environment.IsDevelopment())
-{
-    builder.Logging.SetMinimumLevel(LogLevel.Debug);
-    builder.Logging.AddFilter("Brine2D", LogLevel.Trace);
-}
-else
-{
-    builder.Logging.SetMinimumLevel(LogLevel.Information);
-}
-
-// ========================================
-// STEP 3: Configure Services
-// ========================================
-
-// Typical approach - use AddBrine2D for rendering and input
-builder.Configure(options =>
-{
-    options.Window.Title = "My Game";
-    options.Window.Width = 1920;
-    options.Window.Height = 1080;
-    options.Rendering.VSync = true;
-});
-
-// Audio (optional, not included in AddBrine2D)
-// Input and scenes
-builder.AddScene<GameScene>();
-
-// ========================================
-// STEP 4: Build Application
-// ========================================
 var game = builder.Build();
-
-// ========================================
-// STEP 5: Run
-// ========================================
-await game.RunAsync<GameScene>();
+builder.AddScene<NewScene>(); // throws InvalidOperationException
 ```
 
-```json gamesettings.json
-{
-  "Logging": {
-    "LogLevel": {
-      "Default": "Information",
-      "Brine2D": "Debug",
-      "Microsoft": "Warning"
-    }
-  },
-  "Rendering": {
-    "WindowTitle": "My Awesome Game",
-    "Width": 1920,
-    "Height": 1080,
-    "VSync": true,
-    "Fullscreen": false,
-    "PreferredGPUDriver": "vulkan"
-  },
-  "Audio": {
-    "MasterVolume": 0.8,
-    "MusicVolume": 0.6,
-    "SoundVolume": 1.0
-  }
-}
+`RunAsync<TScene>()` starts the game on a dedicated thread and completes when the game exits. The first scene is loaded before the game loop starts, so a loading screen cannot be shown for it. To pass runtime data to the first scene, use the factory overload:
+
+```csharp
+await game.RunAsync<GameScene>(sp => new GameScene(sp.GetRequiredService<IRenderer>(), levelNumber: 5));
 ```
 
 ---
 
 ## ASP.NET Comparison
 
-| ASP.NET | Brine2D | Purpose |
-|---------|---------|---------|
-| `WebApplication.CreateBuilder()` | `GameApplication.CreateBuilder()` | Create builder |
-| `builder.Services` | `builder.Services` | Register services |
-| `builder.Configuration` | `builder.Configuration` | Access configuration |
-| `builder.Logging` | `builder.Logging` | Configure logging |
-| `builder.Environment` | `builder.Environment` | Detect environment |
-| `appsettings.json` | `gamesettings.json` | Configuration file |
-| `builder.Build()` | `builder.Build()` | Create application |
-| `app.Run()` | `game.RunAsync<Scene>()` | Start application |
-
-**Nearly identical API!**
-
----
-
-## Advanced Scenarios
-
-### Custom Configuration Sources
-
-```csharp
-builder.Configuration.AddJsonFile("levels.json");
-builder.Configuration.AddXmlFile("achievements.xml");
-builder.Configuration.AddIniFile("controls.ini");
-
-// Environment variables with prefix
-builder.Configuration.AddEnvironmentVariables("MYGAME_");
-
-// Command-line arguments
-// Example: dotnet run --WindowWidth=1920 --WindowHeight=1080
-builder.Configuration.AddCommandLine(args);
-```
-
-**Priority** (highest to lowest):
-1. Command-line arguments
-2. Environment variables
-3. JSON files (last added wins)
-
----
-
-### Multiple Configuration Files
-
-```csharp
-builder.Configuration
-    .AddJsonFile("gamesettings.json", optional: false, reloadOnChange: true)
-    .AddJsonFile($"gamesettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
-    .AddJsonFile("player-prefs.json", optional: true, reloadOnChange: true)
-    .AddJsonFile("achievements.json", optional: true, reloadOnChange: true);
-```
-
----
-
-### Conditional Service Registration
-
-```csharp
-// Platform-specific services
-if (OperatingSystem.IsWindows())
-{
-    builder.Services.AddSingleton<IPlatformService, WindowsPlatformService>();
-}
-else if (OperatingSystem.IsLinux())
-{
-    builder.Services.AddSingleton<IPlatformService, LinuxPlatformService>();
-}
-
-// GPU backend selection
-var backend = builder.Configuration["Rendering:Backend"];
-if (backend == "GPU")
-{
-    // GPU rendering is the default - no configuration needed
-}
-else
-{
-    // Legacy rendering is selected automatically when GPU is not available
-}
-```
-
----
-
-### Validation
-
-Validate configuration at startup:
-
-```csharp
-var renderingOptions = new RenderingOptions();
-builder.Configuration.GetSection("Rendering").Bind(renderingOptions);
-
-if (renderingoptions.Window.Width < 640)
-    throw new InvalidOperationException("Window width must be at least 640");
-
-if (renderingoptions.Window.Height < 480)
-    throw new InvalidOperationException("Window height must be at least 480");
-```
-
----
-
-## Best Practices
-
-### DO
-
-1. **Use environment-specific configs**
-   ```csharp
-   gamesettings.Development.json
-   gamesettings.Production.json
-   ```
-
-2. **Group related services in extension methods**
-   ```csharp
-   builder.Services.AddMyGameSystems(builder.Configuration);
-   ```
-
-3. **Bind configuration to options classes**
-   ```csharp
-   builder.Services.Configure<RenderingOptions>(
-       builder.Configuration.GetSection("Rendering"));
-   ```
-
-4. **Use fluent API for readability**
-   ```csharp
-   builder.Services
-       .AddInputLayerManager()
-       .AddInput();
-   ```
-
-### DON'T
-
-1. **Don't modify builder after Build()**
-   ```csharp
-   var game = builder.Build();
-   builder.AddScene<NewScene>(); // ? Throws!
-   ```
-
-2. **Don't register services in scenes**
-   ```csharp
-   // ? Wrong place!
-   protected override void OnInitialize()
-   {
-       builder.Services.AddSingleton<IService, Service>();
-   }
-   ```
-
-3. **Don't hard-code configuration**
-   ```csharp
-   // ? Bad
-   options.Window.Width = 1280;
-   
-   // ? Good
-   builder.Configuration.GetSection("Rendering").Bind(options);
-   ```
+| ASP.NET | Brine2D |
+|---|---|
+| `WebApplication.CreateBuilder()` | `GameApplication.CreateBuilder()` |
+| `builder.Services` | `builder.Services` |
+| `builder.Logging` | `builder.Logging` |
+| `builder.Environment` | `builder.HostEnvironment` |
+| `builder.Build()` | `builder.Build()` |
+| `app.Run()` | `game.RunAsync<Scene>()` |
+| Controllers | Scenes |
 
 ---
 
 ## Troubleshooting
 
-### "Service not found" error
+### Scene has unresolvable constructor dependencies
 
-```
-System.InvalidOperationException: No service for type 'IRenderer' has been registered.
-```
+`Build()` throws a `GameConfigurationException` naming the scene and the service it cannot resolve. Register the service on `builder.Services` before calling `Build()`.
 
-**Solution:** Register the service before `Build()`:
+### Cannot modify GameApplicationBuilder after Build()
 
-```csharp
-builder.Services.Configure(); // Must be before Build()
-var game = builder.Build();
-```
-
----
-
-### Configuration not loading
-
-**Problem:** `gamesettings.json` not found
-
-**Solution:** Ensure it's copied to output:
-
-```xml
-<ItemGroup>
-  <None Update="gamesettings.json">
-    <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-  </None>
-</ItemGroup>
-```
-
----
-
-### Environment not detected
-
-**Problem:** Always runs in Production mode
-
-**Solution:** Set `DOTNET_ENVIRONMENT` variable:
-
-```bash
-# PowerShell
-$env:DOTNET_ENVIRONMENT="Development"
-
-# Bash
-export DOTNET_ENVIRONMENT=Development
-
-# Or in launchSettings.json
-"environmentVariables": {
-  "DOTNET_ENVIRONMENT": "Development"
-}
-```
-
----
-
-## Summary
-
-| Concept | Description |
-|---------|-------------|
-| **CreateBuilder()** | Factory method to create builder |
-| **Services** | Register services for DI |
-| **Configuration** | Access JSON/env/args config |
-| **Logging** | Configure log providers and levels |
-| **Environment** | Detect Development/Production |
-| **Build()** | Finalize and create GameApplication |
+Move the registration above the `Build()` call.
 
 ---
 
 ## Next Steps
 
-- **[Dependency Injection](dependency-injection.md)** - Master service registration
-- **[Configuration](configuration.md)** - Deep dive into configuration
-- **[Scene Management](scenes.md)** - Learn scene lifecycle
-- **[Logging](../guides/logging.md)** - Advanced logging techniques
-
----
-
-The builder pattern makes configuration clean, discoverable, and maintainable!
+- [Dependency Injection](dependency-injection.md)
+- [Scene Management](scenes.md)
+- [Game Loop](game-loop.md)

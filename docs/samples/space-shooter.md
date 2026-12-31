@@ -11,7 +11,7 @@ A Galaga-inspired arcade shooter with enemy formations, diving attacks, two-hit 
 
 ## Running the Demo
 
-You need the .NET 10 SDK.
+You need the .NET 10 SDK. See the [Samples overview](index.md#running-a-demo) for platform notes.
 
 ```bash
 git clone https://github.com/CrazyPickleStudios/Brine2D-Demos.git
@@ -25,25 +25,27 @@ dotnet run --project SpaceShooter
 |---|---|---|
 | Move | Left / Right | Left stick |
 | Fire | Space | A |
-| Start | Any key | Any button |
+| Start or play again | Enter or Space | A or Start |
+| Pause | P | Start |
+| Back to title, then quit | Esc | Back |
 
 ## Rules
 
-Bosses take two hits. If a capture orb catches you, you lose a life and the boss keeps your ship. Destroy that boss to get the ship back as an extra life.
+Enemies fly in and sway in formation, then peel off to dive at you, alone or in small groups (never more than four at once). Bosses take two hits, and are worth more while diving. If a capture orb catches you, you lose a life and the boss keeps your ship. Destroy that boss to get the ship back as an extra life.
 
 ## What's Demonstrated
 
 | Feature | Where to look |
 |---|---|
-| Services registered as scoped and singleton | `Program.cs` |
-| Systems and behaviors working together | `Scenes/GameScene.cs` |
-| Curved flight paths | `Movement/` |
-| Enemy AI and formation management | `Enemies/` |
-| Entity prefabs | `Weapons/BulletSpawnerService.cs`, `Capture/CaptureOrbSpawnerService.cs` |
-| Multi-frame state such as capture, rescue and respawn | `Player/PlayerLifecycleService.cs` |
-| Drawing without sprites | `Capture/CaptureOrbRenderSystem.cs` |
-| Particle explosions | `Effects/` |
-| Saved high score | `Scoring/` |
+| Services registered as scoped and singleton, named physics layers | `Program.cs`, `Common/CollisionLayers.cs` |
+| Systems and behaviors working together | `Systems/`, `Behaviors/`, `Scenes/GameScene.cs` |
+| Curved flight paths (`CurvePath`) | `Systems/PathFollowSystem.cs`, `Common/DiveCurveLibrary.cs` |
+| Enemy AI and formation management | `Behaviors/EnemyDiveBehavior.cs`, `Services/FormationService.cs` |
+| Entity prefabs | `Services/ShotFactory.cs`, `Services/CaptureOrbFactory.cs` |
+| Multi-frame state such as capture, rescue and respawn | `Services/PlayerLifecycleService.cs`, `Behaviors/` |
+| Drawing without sprites | `Rendering/CaptureOrbRenderSystem.cs` |
+| Particle explosions | `Services/EffectsService.cs` |
+| Saved high score with `ISaveData` | `Services/HighScoreStore.cs` |
 
 ---
 

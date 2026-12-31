@@ -36,7 +36,7 @@ public class GameScene : Scene
             e.Width, e.Height);
 
         // Adjust camera, UI, etc.
-        UpdateCameraAspectRatio(e.Width, e.Height);
+        Renderer.Camera?.SetViewport(e.Width, e.Height);
     }
 
     protected override void OnExit()
@@ -78,6 +78,9 @@ public interface IEventBus
 
     // Clear all subscribers for a specific event type
     void ClearSubscribers<TEvent>() where TEvent : class;
+
+    // Clear all subscribers for all event types
+    void ClearAll();
 }
 ```
 
@@ -129,9 +132,8 @@ protected override void OnEnter()
 {
     _subscription = _eventBus.Subscribe<WindowResizedEvent>(e =>
     {
-        // Update camera aspect ratio
-        var aspectRatio = (float)e.Width / e.Height;
-        _camera.AspectRatio = aspectRatio;
+        // Update the camera viewport
+        Renderer.Camera?.SetViewport(e.Width, e.Height);
 
         // Update UI layout
         _uiCanvas.UpdateLayout(e.Width, e.Height);

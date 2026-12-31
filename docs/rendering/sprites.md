@@ -139,6 +139,16 @@ public class GameScene : Scene
 
 ---
 
+## Atlas Regions
+
+To draw from a packed [texture atlas](texture-atlasing.md), pass the region's texture and source rectangle to `DrawTexture`. On a `SpriteComponent`, `SetRegion` assigns both:
+
+```csharp
+sprite.SetRegion(atlas.GetRegion("player"));
+```
+
+---
+
 ## Scale Modes
 
 | Mode | Use For | Result |
@@ -152,7 +162,7 @@ public class GameScene : Scene
 
 1. **Load in `OnLoadAsync`** - never in `OnRender` or `OnUpdate`
 2. **Use `Nearest` for pixel art** - `Linear` will make it blurry
-3. **Use relative paths** - `"assets/images/player.png"`, not absolute paths
+3. **Use relative paths** - `"assets/images/player.png"`, not absolute paths. They resolve against the build output folder (see [Asset Paths](../assets/loading.md#asset-paths))
 4. **Use `AssetManifest`** for multiple assets - parallel loading
 5. **Batch by texture** - draw all sprites using the same texture together
 
@@ -170,7 +180,7 @@ foreach (var enemy in _enemies)
 
 ### Texture is null
 
-- Verify the file path is correct (relative to project root)
+- Verify the file path is correct (relative to the output folder, or to `AssetOptions.BasePath` if you set it)
 - Check that `assets/` folder is copied to output in `.csproj`
 - Ensure `OnLoadAsync` completed before accessing the texture
 

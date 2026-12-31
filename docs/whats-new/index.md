@@ -11,11 +11,11 @@ Release history and version information for Brine2D.
 
 ## Latest Release
 
-### [v1.3](v-1.3.md) — 2026
+### [v2.0](v-2.0.md), 2026-12-31
 
-Full Unicode text with font fallback and color emoji, a fixed resolution viewport, overlay and native-resolution UI render phases, inline IME composition, and kinematic character fixes.
+Engine-managed UI canvases, world pause, save data, timers, curves and parallax backgrounds, aligned and outlined UI text, icon buttons, asset paths that resolve against the output folder, texture atlases in manifests and in headless mode.
 
-[:octicons-arrow-right-24: Release notes](v-1.3.md)
+[:octicons-arrow-right-24: Release notes](v-2.0.md)
 
 ---
 
@@ -23,11 +23,12 @@ Full Unicode text with font fallback and color emoji, a fixed resolution viewpor
 
 | Version | Release Date | Highlights |
 |---------|--------------|------------|
-| **[v1.3](v-1.3.md)** | 2026 | Unicode text, font fallback, fixed resolution viewport, overlay and UI render phases |
-| **[v1.2](v-1.2.md)** | 2026 | Fluent UI helpers, continuous collision crash fix, texture atlas fixes |
-| **[v1.1.1](v-1.1.1.md)** | 2026 | Fix: default camera respects letterbox design resolution |
-| **[v1.1](v-1.1.md)** | 2026 | Physics on by default, lazy sprite loading, letterbox effect |
-| **[v1.0](v-1.0.md)** | 2026 | Entity persistence, AOT serialization, Brine2D.Build, cross-platform CI |
+| **[v2.0](v-2.0.md)** | 2026-12-31 | Engine-managed UI canvas, world pause, save data, timers, curves, parallax, asset base path, headless atlases |
+| **[v1.3](v-1.3.md)** | 2026-12-26 | Unicode text, font fallback, fixed resolution viewport, overlay and UI render phases |
+| **[v1.2](v-1.2.md)** | 2026-12-19 | Fluent UI helpers, continuous collision crash fix, texture atlas fixes |
+| **[v1.1.1](v-1.1.1.md)** | 2026-09-05 | Fix: default camera respects letterbox design resolution |
+| **[v1.1](v-1.1.md)** | 2026-09-04 | Physics on by default, lazy sprite loading, letterbox effect |
+| **[v1.0](v-1.0.md)** | 2026-07-09 | Entity persistence, AOT serialization, Brine2D.Build, cross-platform CI |
 
 ---
 
@@ -35,7 +36,8 @@ Full Unicode text with font fallback and color emoji, a fixed resolution viewpor
 
 | Version | Status | .NET |
 |---------|--------|------|
-| **v1.3** | ✅ Latest (stable) | .NET 10 |
+| **v2.0** | ✅ Latest (stable) | .NET 10 |
+| **v1.3** | ⚠️ Maintenance | .NET 10 |
 | **v1.2** | ⚠️ Maintenance | .NET 10 |
 | **v1.1** | ⚠️ Maintenance | .NET 10 |
 | **v1.0** | ⚠️ Maintenance | .NET 10 |
@@ -43,6 +45,21 @@ Full Unicode text with font fallback and color emoji, a fixed resolution viewpor
 ---
 
 ## Breaking Changes Log
+
+### v2.0
+
+See the [v2.0 release notes](v-2.0.md#behavior-changes) for details and the [migration checklist](v-2.0.md#migrating-from-1x).
+
+- **The engine updates and renders each scene's `UICanvas`.** Remove your own `Update` and `Render` calls, or set `AutoWireUICanvas = false` while you migrate. The option is obsolete and is removed in 3.0
+- **Relative asset paths** resolve against `AppContext.BaseDirectory` (or `AssetOptions.BasePath`) instead of the working directory. Copy assets to the output folder
+- **Asset paths keep their case** when passed to loaders. Only the cache key is lowercased
+- **Button and label text** is centred on the capital letters. Set `CenterOnCapHeight = false` for the old placement
+- **Atlas region names** from `AddFolder(path, recursive: true)` include the sub-folder, such as `enemies/slime`
+- **`TilemapRenderer.TilesetExtrude`** defaults to `1`. Set it to `0` for tilesets you padded by hand
+- **`FadeTransition`** fades the old scene out, and transitions draw after the UI phase
+- **New interface members:** `IEntityWorld.IsPaused`, `IAudioPlayer.SuspendSounds` and `ResumeSuspendedSounds`. Custom implementations must add them
+- **Removed:** `VelocityComponent`
+- **Deprecated:** `Brine2DOptions.AutoWireUICanvas`
 
 ### v1.3
 
@@ -106,5 +123,4 @@ Brine2D follows **Semantic Versioning**:
 - 🔔 **Watch on GitHub** — [Star the repo](https://github.com/CrazyPickleStudios/Brine2D) for notifications
 - 💡 **Request features** — [Open an issue](https://github.com/CrazyPickleStudios/Brine2D/issues/new)
 - 🐛 **Report bugs** — [Bug report template](https://github.com/CrazyPickleStudios/Brine2D/issues/new?template=bug_report.md)
-- 🤝 **Contribute** — [Contributing guide](../contributing/index.md)
 - 💬 **Discussions** — [GitHub Discussions](https://github.com/CrazyPickleStudios/Brine2D/discussions)

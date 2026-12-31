@@ -42,6 +42,13 @@ _sceneManager.LoadScene<GameScene>(
     new FadeTransition(duration: 2f, color: Color.White));
 ```
 
+`FadeTransition` fades the old scene out. The old scene stays on screen, frozen and without input, while the color fades in over the first half of the duration. The scenes swap while the screen is covered, and the new scene fades in over the second half. The new scene's `OnUpdate` and `OnFixedUpdate` start once the transition completes.
+
+!!! note "Changed in 2.0"
+    Before 2.0 the old scene was dropped as soon as a load started, and the first half of the fade was solid color, so every scene change cut to black before it faded in. Transitions are also drawn after the UI phase now, so the scene canvas and `OnRenderUI` fade with the world instead of staying at full brightness until the swap.
+
+The transition runs on its own clock. If the new scene is still loading when the first half is over, the loading screen is drawn beneath the fade, or nothing if you did not pass one. Pass a loading screen for loads that can outlast the transition.
+
 Render systems you add in `OnEnter` are re-sorted by `RenderOrder` when they are committed on the scene's first update, even if the scene already rendered a frame during the fade. In versions before 1.2 those late systems were appended unsorted, so a background system could paint over sprites.
 
 ---
@@ -54,15 +61,96 @@ public interface ISceneTransition
     float Duration { get; }
     bool IsComplete { get; }
     float Progress { get; }
+    bool ShowsOutgoingScene => false;   // default interface member
     void Begin();
     void Update(GameTime gameTime);
     void Render(IRenderer renderer);
 }
 ```
 
-Since 1.3, `Render` is called in the overlay phase, after scene post-processing and `OnRenderOverlay`, with `IRenderer.Camera` cleared. A fade drawn there is not grayscaled or blurred by a scene effect, and it covers the whole frame.
+| Member | Description |
+|--------|-------------|
+| `Duration` | Length of the transition in seconds |
+| `IsComplete` | `true` once the transition is finished; the manager then drops it |
+| `Progress` | 0 to 1 |
+| `ShowsOutgoingScene` | While `true`, the previous scene stays on screen (frozen) and is not torn down. Defaults to `false`, which hides it immediately |
+| `Begin()` | Called when the load starts |
+| `Update(GameTime)` | Called every frame while the transition is active |
+| `Render(IRenderer)` | Called after the scene has been drawn, to draw the effect on top |
 
-`FadeTransition` covers `IRenderer.Width` x `Height`. Before 1.3 it used the camera viewport, or 1280x720 when there was none. A custom transition should size itself from `renderer.Width` and `renderer.Height` instead of reading `renderer.Camera`, which is null while it renders.
+### Draw Order
+
+Each frame is drawn in this order:
+
+1. The world (`World.Render`) and `OnRender` of the scene that is visible
+2. Post-processing
+3. `OnRenderOverlay`
+4. The UI phase: the scene canvas, then `OnRenderUI`
+5. The transition's `Render`
+
+The transition is drawn last, with `IRenderer.Camera` cleared, so it covers the world, the overlay and the UI. A fade drawn there is not grayscaled or blurred by a scene effect. `OnRenderOverlay` draws beneath the transition.
+
+While any transition is active, the scene's `OnUpdate` and `OnFixedUpdate` do not run, in either half.
+
+`FadeTransition` covers `IRenderer.Width` x `Height`, plus a large margin so letterbox bars are covered too. A custom transition should size itself from `renderer.Width` and `renderer.Height` instead of reading `renderer.Camera`, which is null while it renders.
+
+### Writing a Custom Transition
+
+A transition that only draws over the new scene needs nothing beyond the original members. To fade or wipe the old scene out first, return `true` from `ShowsOutgoingScene` until the transition has covered the screen, then `false`. The manager waits for that moment before it swaps scenes.
+
+```csharp
+public class WipeTransition : ISceneTransition
+{
+    private readonly Color _color;
+    private float _elapsed;
+
+    public WipeTransition(float duration = 0.8f, Color? color = null)
+    {
+        Duration = duration;
+        _color = color ?? Color.Black;
+    }
+
+    public float Duration { get; }
+    public bool IsComplete => _elapsed >= Duration;
+    public float Progress => Math.Clamp(_elapsed / Duration, 0f, 1f);
+
+    // The old scene stays visible until the bar covers the whole screen
+    public bool ShowsOutgoingScene => !IsComplete && Progress < 0.5f;
+
+    public void Begin() => _elapsed = 0f;
+
+    public void Update(GameTime gameTime) => _elapsed += (float)gameTime.DeltaTime;
+
+    public void Render(IRenderer renderer)
+    {
+        if (IsComplete)
+            return;
+
+        var width = renderer.Width;
+        var height = renderer.Height;
+
+        if (Progress < 0.5f)
+        {
+            // Grow from the left edge
+            renderer.DrawRectangleFilled(0, 0, width * Progress * 2f, height, _color);
+        }
+        else
+        {
+            // Shrink toward the right edge
+            var x = width * (Progress - 0.5f) * 2f;
+            renderer.DrawRectangleFilled(x, 0, width - x, height, _color);
+        }
+    }
+}
+```
+
+```csharp
+_sceneManager.LoadScene<GameScene>(new WipeTransition(duration: 1f));
+```
+
+The swap waits until `ShowsOutgoingScene` is `false` or `IsComplete` is `true`, so a transition that never reports either one stalls the load. The manager checks every few milliseconds.
+
+A transition that leaves `ShowsOutgoingScene` at its default of `false` behaves as before: the old scene is hidden as soon as the transition starts, and the effect draws over the loading screen or the new scene. Existing custom transitions keep working unchanged.
 
 ---
 
@@ -251,5 +339,5 @@ public interface ISceneManager
 
 ## Next Steps
 
-- **[Scene Lifecycle](lifecycle-hooks.md)** - Scene lifecycle in depth
+- **[Scene Lifecycle](../fundamentals/scenes.md)** - Scene lifecycle in depth
 - **[Scenes Overview](index.md)** - Scene concepts

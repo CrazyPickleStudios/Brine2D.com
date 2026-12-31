@@ -12,25 +12,21 @@ Add sound effects, background music, and immersive spatial audio to your Brine2D
 ## Quick Start
 
 ```csharp
+using Brine2D.Assets;
 using Brine2D.Audio;
 
 public class AudioScene : Scene
 {
-    private readonly ISoundLoader _soundLoader;
-    private readonly IMusicLoader _musicLoader;
+    private readonly IAssetLoader _assetLoader;
     private ISoundEffect? _jumpSound;
     private IMusic? _backgroundMusic;
 
-    public AudioScene(ISoundLoader soundLoader, IMusicLoader musicLoader)
-    {
-        _soundLoader = soundLoader;
-        _musicLoader = musicLoader;
-    }
+    public AudioScene(IAssetLoader assetLoader) => _assetLoader = assetLoader;
 
     protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
     {
-        _jumpSound = await _soundLoader.GetOrLoadSoundAsync("assets/jump.wav", ct);
-        _backgroundMusic = await _musicLoader.GetOrLoadMusicAsync("assets/music.ogg", ct);
+        _jumpSound = await _assetLoader.GetOrLoadSoundAsync("assets/jump.wav", ct);
+        _backgroundMusic = await _assetLoader.GetOrLoadMusicAsync("assets/music.ogg", ct);
 
         Audio.PlayMusic(_backgroundMusic, loops: -1);
     }
@@ -129,12 +125,12 @@ graph TB
 
 | Interface | Purpose |
 |-----------|---------|
-| `ISoundLoader` | Load sound effects (`GetOrLoadSoundAsync`) |
-| `IMusicLoader` | Load music (`GetOrLoadMusicAsync`) |
+| `ISoundLoader` | Load sound effects without caching (`LoadSoundAsync`) |
+| `IMusicLoader` | Load music without caching (`LoadMusicAsync`) |
 | `IAudioPlayer` | Playback, volume, track control |
 | `IAudioService` | All of the above (composite) |
 
-The `Audio` property on `Scene` is `IAudioService`.
+The `Audio` property on `Scene` is `IAudioPlayer`. Scenes normally load audio through `IAssetLoader` (`GetOrLoadSoundAsync`, `GetOrLoadMusicAsync`), which caches each file and tracks its references. See [Asset Loading](../assets/loading.md).
 
 ---
 
@@ -147,7 +143,7 @@ private ISoundEffect? _explosionSound;
 
 protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    _explosionSound = await _soundLoader.GetOrLoadSoundAsync("assets/explosion.wav", ct);
+    _explosionSound = await _assetLoader.GetOrLoadSoundAsync("assets/explosion.wav", ct);
 }
 
 protected override void OnUpdate(GameTime gameTime)
@@ -171,7 +167,7 @@ private IMusic? _music;
 
 protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    _music = await _musicLoader.GetOrLoadMusicAsync("assets/background.ogg", ct);
+    _music = await _assetLoader.GetOrLoadMusicAsync("assets/background.ogg", ct);
     Audio.PlayMusic(_music, loops: -1);
 }
 
@@ -266,7 +262,7 @@ Audio.SetBusVolume("sfx", 0.5f);
 ## Supported Formats
 
 | Format | Sound Effects | Music | Recommended For |
-|--------|--------------|-----------------|
+|--------|--------------|-------|-----------------|
 | **WAV** | :white_check_mark: Yes | :white_check_mark: Yes | Sound effects (uncompressed) |
 | **OGG** | :white_check_mark: Yes | :white_check_mark: Yes | Music (compressed, high quality) |
 | **MP3** | :white_check_mark: Yes | :white_check_mark: Yes | Music (compressed, smaller file) |
@@ -292,8 +288,8 @@ Audio.SetBusVolume("sfx", 0.5f);
 ```csharp
 protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    _jumpSound = await _soundLoader.GetOrLoadSoundAsync("assets/jump.wav", ct);
-    _music = await _musicLoader.GetOrLoadMusicAsync("assets/music.ogg", ct);
+    _jumpSound = await _assetLoader.GetOrLoadSoundAsync("assets/jump.wav", ct);
+    _music = await _assetLoader.GetOrLoadMusicAsync("assets/music.ogg", ct);
 }
 
 protected override void OnUpdate(GameTime gameTime)
@@ -330,7 +326,7 @@ protected override void OnExit()
         Audio.MasterVolume, Audio.MusicVolume, Audio.SoundVolume);
     ```
 
-2. **Verify sound loaded** — `GetOrLoadSoundAsync` returns null on failure
+2. **Check the load**: a missing file throws `FileNotFoundException`, and an undecodable file throws `InvalidOperationException`
 3. **Check file exists** — Verify path and that assets are copied to output
 
 ### Music Continues Between Scenes

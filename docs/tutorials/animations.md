@@ -32,16 +32,14 @@ A player entity that:
 A sprite sheet is a single image containing multiple animation frames in a grid. You load it once and reference sub-rectangles for each frame.
 
 ```
-character.png  (256 × 96)
-?????????????????????????????????????????????????????????
-?  0   ?  1   ?  2   ?  3   ?  4   ?  5   ?  6   ?  7   ?  ? idle row (y = 0)
-?????????????????????????????????????????????????????????
-?????????????????????????????????????????????????????????
-?  8   ?  9   ? 10   ? 11   ? 12   ? 13   ? 14   ? 15   ?  ? run  row (y = 32)
-?????????????????????????????????????????????????????????
-??????????????????????
-? 16   ? 17   ? 18   ?                                      ? jump row (y = 64)
-??????????????????????
+character.png  (256 x 96)
++----+----+----+----+----+----+----+----+
+|  0 |  1 |  2 |  3 |  4 |  5 |  6 |  7 |   idle row (y = 0)
++----+----+----+----+----+----+----+----+
+|  8 |  9 | 10 | 11 | 12 | 13 | 14 | 15 |   run row (y = 32)
++----+----+----+----+----+----+----+----+
+| 16 | 17 | 18 |                           jump row (y = 64)
++----+----+----+
 ```
 
 Each frame is 32 × 32 pixels.
@@ -55,60 +53,45 @@ using Brine2D.Animation;
 using Brine2D.Assets;
 using Brine2D.Core;
 using Brine2D.ECS;
+using Brine2D.ECS.Components;
 using Brine2D.Engine;
 using Brine2D.Input;
 using Brine2D.Rendering;
-using Brine2D.Systems.Animation;
 using Brine2D.Systems.Rendering;
-using Microsoft.Extensions.Logging;
 using System.Numerics;
 
 namespace MyGame;
 
-public class AnimationScene : SceneBase
+public class AnimationScene : Scene
 {
-    private readonly IAssetLoader _assets;
-    private readonly IInputContext _input;
-    private readonly ILogger<AnimationScene> _logger;
+    private const string SheetPath = "assets/sprites/character.png";
 
-    private Entity _player;
+    private readonly IAssetLoader _assets;
+
+    private Entity? _player;
     private ITexture? _texture;
 
-    public AnimationScene(
-        IAssetLoader assets,
-        IInputContext input,
-        ILogger<AnimationScene> logger)
+    public AnimationScene(IAssetLoader assets) => _assets = assets;
+
+    protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
     {
-        _assets = assets;
-        _input  = input;
-        _logger = logger;
+        _texture = await _assets.GetOrLoadTextureAsync(SheetPath, TextureScaleMode.Nearest, ct);
     }
 
-    protected override void ConfigureWorld(SceneWorldConfiguration config)
+    protected override void OnEnter()
     {
-        // AnimationSystem ticks every AnimatorComponent each frame
-        config.AddSystem<AnimationSystem>();
-        config.AddSystem<SpriteRenderingSystem>();
-    }
-
-    protected override async Task OnLoadAsync(IEntityWorld world, CancellationToken cancellationToken)
-    {
-        _texture = await _assets.GetOrLoadTextureAsync(
-            "assets/sprites/character.png",
-            TextureScaleMode.Nearest,
-            cancellationToken);
-
-        _player = CreatePlayer(world, _texture);
+        _player = CreatePlayer(World, _texture!);
     }
 
     protected override Task OnUnloadAsync(CancellationToken cancellationToken)
     {
-        if (_texture != null)
-            _assets.Release(_texture);
+        _assets.ReleaseTexture(SheetPath, TextureScaleMode.Nearest);
         return Task.CompletedTask;
     }
 }
 ```
+
+`AnimationSystem` and `SpriteRenderingSystem` are default systems, so there is nothing to register. `AnimationSystem` ticks every `AnimatorComponent` each frame and `SpriteRenderingSystem` draws the current frame.
 
 ---
 
@@ -211,14 +194,17 @@ Set parameters in `OnUpdate`. The state machine reads them that same tick:
 ```csharp
 protected override void OnUpdate(GameTime gameTime)
 {
+    if (_player is null)
+        return;
+
     var anim      = _player.GetComponent<AnimatorComponent>()!;
     var transform = _player.GetComponent<TransformComponent>()!;
 
     var dir = Vector2.Zero;
-    if (_input.IsKeyDown(Key.A)) dir.X -= 1;
-    if (_input.IsKeyDown(Key.D)) dir.X += 1;
-    if (_input.IsKeyDown(Key.W)) dir.Y -= 1;
-    if (_input.IsKeyDown(Key.S)) dir.Y += 1;
+    if (Input.IsKeyDown(Key.A)) dir.X -= 1;
+    if (Input.IsKeyDown(Key.D)) dir.X += 1;
+    if (Input.IsKeyDown(Key.W)) dir.Y -= 1;
+    if (Input.IsKeyDown(Key.S)) dir.Y += 1;
 
     const float moveSpeed = 150f;
     if (dir != Vector2.Zero)
@@ -229,7 +215,7 @@ protected override void OnUpdate(GameTime gameTime)
 
     anim.Parameters.SetFloat("speed", dir.Length());
 
-    if (_input.IsKeyPressed(Key.Space))
+    if (Input.IsKeyPressed(Key.Space))
         anim.Parameters.SetTrigger("jumpPressed");
 }
 ```
@@ -240,12 +226,18 @@ The state machine fires the correct transition, `AnimationSystem` advances the f
 
 ## Optional: Loading from Aseprite
 
-If you design animations in Aseprite, export via **File ? Export Sprite Sheet** with *JSON Data* and *Frame Tags* enabled, then replace `BuildClips` with:
+If you design animations in Aseprite, export via **File > Export Sprite Sheet** with *JSON Data* and *Frame Tags* enabled, then load the clips instead of building them with `BuildClips`:
 
 ```csharp
-var loader = new AsepriteClipLoader();
-var clips  = await loader.LoadAsync("assets/sprites/character.json", cancellationToken);
-loader.ConfigureAnimator(anim.Animator, clips);
+// Constructor: take AsepriteClipLoader as a parameter so it uses the configured asset base path
+private readonly AsepriteClipLoader _loader;
+private IReadOnlyList<AnimationClip> _clips = [];
+
+// OnLoadAsync, after loading _texture
+_clips = await _loader.LoadAsync("assets/sprites/character.json", _texture, cancellationToken: ct);
+
+// CreatePlayer, in place of the three AddAnimation calls
+_loader.ConfigureAnimator(anim.Animator, _clips);
 ```
 
 Every Aseprite tag becomes a named `AnimationClip`. Frame durations, hitbox slices, trim offsets, and user data fields are all loaded automatically. See [Aseprite Integration](../animation/aseprite.md).

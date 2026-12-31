@@ -39,7 +39,7 @@ public class GameScene : Scene
 
     public GameScene(IEntityWorld world) => _world = world;
 
-    protected override void OnInitialize()
+    protected override void OnEnter()
     {
         var fireEffect = _world.CreateEntity("Fire");
         fireEffect.AddComponent<TransformComponent>(t => t.Position = new Vector2(400, 300));
@@ -592,19 +592,17 @@ public void CreateExplosion(Vector2 position)
 ### Conditional Emission
 
 ```csharp
-public class DustTrailSystem : IUpdateSystem
+public class DustTrailSystem : UpdateSystemBase
 {
-    public string Name     => "DustTrailSystem";
-    public int UpdateOrder => 100;
-    public bool IsEnabled  { get; set; } = true;
+    private CachedEntityQuery<PhysicsBodyComponent, ParticleEmitterComponent>? _query;
 
-    public void Update(GameTime gameTime)
+    public override void Update(IEntityWorld world, GameTime gameTime)
     {
-        foreach (var entity in _world.Query<PlayerComponent, VelocityComponent, ParticleEmitterComponent>())
+        _query ??= world.CreateCachedQuery<PhysicsBodyComponent, ParticleEmitterComponent>().Build();
+
+        foreach (var (entity, body, emitter) in _query)
         {
-            var vel     = entity.GetComponent<VelocityComponent>();
-            var emitter = entity.GetComponent<ParticleEmitterComponent>();
-            var speed   = vel.Velocity.Length();
+            var speed = body.LinearVelocity.Length();
 
             emitter.IsEmitting   = speed > 80f;
             emitter.EmissionRate = speed * 0.5f;
@@ -618,7 +616,7 @@ public class DustTrailSystem : IUpdateSystem
 Use `CaptureDefaultState` + `ResetToDefaultState` to recycle emitters:
 
 ```csharp
-protected override void OnInitialize()
+protected override void OnEnter()
 {
     var entity  = _world.CreateEntity("SparksTemplate");
     entity.AddComponent<TransformComponent>();

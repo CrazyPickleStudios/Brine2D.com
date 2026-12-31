@@ -29,7 +29,7 @@ AnimatorComponent  (ECS component)
      └── BlendSelector1D/2D?
 ```
 
-`AnimationSystem` (registered in the scene) ticks all of this every frame and writes the result to the entity's `SpriteComponent`.
+`AnimationSystem` (a default system, present in every scene) ticks all of this every frame and writes the result to the entity's `SpriteComponent`.
 
 ## Core Concepts
 
@@ -49,8 +49,7 @@ AnimatorComponent  (ECS component)
 ## Quick Start (ECS)
 
 ```csharp
-// 1. Register the system in your scene builder
-builder.AddSystem<AnimationSystem>();
+// 1. AnimationSystem is a default system, so there is nothing to register
 
 // 2. Add the component to an entity
 var animator = entity

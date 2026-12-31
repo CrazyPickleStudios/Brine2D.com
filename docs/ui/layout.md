@@ -106,7 +106,6 @@ var menu = new UIStackPanel(new Vector2(0, 0))
 	Spacing     = 8f,
 	Padding     = 12f,
 	Anchor      = UIAnchor.MiddleCenter,
-	AnchorOffset = new Vector2(-60, -80),
 };
 
 foreach (var (label, action) in menuItems)

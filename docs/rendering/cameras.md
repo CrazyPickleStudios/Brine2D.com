@@ -42,9 +42,9 @@ graph TD
 
 ## Prerequisites
 
-- ? [Quick Start](../getting-started/quick-start.md) - Basic scene setup
-- ? [Drawing Basics](drawing-basics.md) - Understand rendering
-- ? [Player Movement](../mechanics/movement.md) - Have something to follow
+- ? [Quick Start](../getting-started/quickstart.md) - Basic scene setup
+- ? [Rendering Overview](index.md) - Understand rendering
+- ? A player or other entity to follow
 
 ---
 
@@ -934,11 +934,8 @@ protected override void OnRender(GameTime gameTime)
 
 ## Next Steps
 
-- **[Animation](animation.md)** - Animate camera movements
+- **[Animation](../animation/index.md)** - Animate sprites and entities
 - **[Tilemaps](../tilemaps/rendering.md)** - Optimize large world rendering
-- **[Player Movement](../mechanics/movement.md)** - Create smooth player controls
 - **[Parallax Scrolling](parallax.md)** - Multi-layer backgrounds
 
 ---
-
-Ready to add more? Try [Camera Shake and Effects](camera-effects.md)!

@@ -11,7 +11,7 @@ Clear the bricks with a bouncing ball, keep it in play with the paddle, and surv
 
 ## Running the Demo
 
-You need the .NET 10 SDK.
+You need the .NET 10 SDK. See the [Samples overview](index.md#running-a-demo) for platform notes.
 
 ```bash
 git clone https://github.com/CrazyPickleStudios/Brine2D-Demos.git
@@ -25,7 +25,9 @@ dotnet run --project BrickBreaker
 |---|---|---|
 | Move | Left / Right or A / D | Left stick |
 | Launch the ball | Space | A |
-| Back to title | Esc | - |
+| Pause | P | Start |
+| Start or play again | Enter or Space | A or Start |
+| Back to title, then quit | Esc | Back |
 
 ## What's Demonstrated
 
@@ -33,12 +35,14 @@ dotnet run --project BrickBreaker
 |---|---|
 | App setup, DI and scene registration | `Program.cs` |
 | Entities built from components | `Scenes/GameScene.cs` |
-| Behaviors as per-entity logic | `Gameplay/PaddleBehavior.cs`, `Gameplay/BallBehavior.cs` |
-| Box2D static, kinematic and dynamic bodies, collision events | `Scenes/GameScene.cs`, `Gameplay/BallBehavior.cs` |
+| Behaviors as per-entity logic, with no custom systems | `Behaviors/PaddleBehavior.cs`, `Behaviors/BallBehavior.cs` |
+| Box2D static, kinematic and dynamic bodies, collision events | `Scenes/GameScene.cs`, `Behaviors/BallBehavior.cs` |
 | Input actions | `Controls/GameActions.cs` |
 | Scoped services for per-session state | `Services/GameSession.cs` |
-| Asset manifest and generated `Assets.*` paths | `Services/GameSounds.cs` |
-| `UICanvas` HUD | `Scenes/`, `UI/UICanvasRenderSystem.cs` |
+| Asset manifest, generated `Assets.*` paths and preloading in `OnLoadAsync` | `Services/GameSprites.cs`, `Services/GameSounds.cs` |
+| `UICanvas` HUD | `Scenes/` |
+| A title menu built from `UIButton`, `UIPanel`, `UILabel` and `UIImage` | `UI/TitleMenu.cs` |
+| Pausing with `World.IsPaused` | `Scenes/GameScene.cs` |
 
 ---
 

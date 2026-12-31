@@ -62,7 +62,9 @@ public class MenuAssets : AssetManifest
 }
 ```
 
-**Static helpers:** `Texture()`, `Sound()`, `Music()`, `Font()`
+**Static helpers:** `Texture()`, `Sound()`, `Music()`, `Font()`, `Atlas()`
+
+Relative paths follow the same rules as direct loading: they resolve against `AssetOptions.BasePath`, not the working directory. See [Asset Paths](loading.md#asset-paths).
 
 ---
 
@@ -91,6 +93,33 @@ ITexture texture = playerRef;           // Implicit conversion
 ITexture texture = playerRef.Value;     // Explicit access
 bool loaded = playerRef.IsLoaded;       // Check state
 ```
+
+---
+
+## Texture Atlases
+
+`Atlas()` declares a [texture atlas](../rendering/texture-atlasing.md) that is built during `PreloadAsync`, alongside the other assets:
+
+```csharp
+using Brine2D.Rendering.TextureAtlas;
+
+public class LevelAssets : AssetManifest
+{
+    public readonly AssetRef<ITextureAtlasCollection> Sprites =
+        Atlas("sprites", b => b.AddFolder("assets/sprites", recursive: true));
+}
+```
+
+The callback receives an `ITextureAtlasBuilder`, so everything the builder offers is available: `AddTexture`, `AddFolder`, `WithPadding` and so on. The `AssetRef` converts implicitly to `ITextureAtlasCollection`:
+
+```csharp
+AtlasRegion slime = _manifest.Sprites.Value.GetRegion("enemies/slime");
+```
+
+- The atlas name is its identity, compared ignoring case. Manifests that declare the same name share one atlas, built from the first declaration to load. A different configuration in a later declaration is ignored.
+- The atlas is reference counted like the other assets and disposed when the last manifest using it unloads. Do not dispose it yourself.
+- It needs `AddTextureAtlasing()` in your service setup. Without it, the preload fails with a message saying so.
+- It also works in [headless mode](../rendering/choosing-renderer.md#headless-mode).
 
 ---
 

@@ -115,6 +115,8 @@ Listener rotation affects panning direction.
 
 `AudioSystem` is a default system — it's added automatically to every scene. No registration needed.
 
+It keeps running while `World.IsPaused` is `true`, so trigger flags and spatial updates still work behind a pause menu. To pause sound effects with the world, set `PauseSoundsWhenWorldPaused` (see [Sound Effects](sound-effects.md#pausing-with-the-world)).
+
 ### Create Audio Listener
 
 Typically attached to the player or camera:

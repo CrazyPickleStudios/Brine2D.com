@@ -73,19 +73,29 @@ public class GameScene : Scene
 
 ## Handling Resize
 
-`WindowResizedEvent` is the most commonly used window event - use it to keep cameras and UI
-layout in sync with the window's new dimensions:
+`WindowResizedEvent` is the most commonly used window event - use it to keep cameras in sync
+with the window's new dimensions:
 
 ```csharp
 protected override void OnEnter()
 {
     _resizeSubscription = _eventBus.Subscribe<WindowResizedEvent>(e =>
     {
-        var aspectRatio = (float)e.Width / e.Height;
-        Camera.AspectRatio = aspectRatio;
-
-        UICanvas.UpdateLayout(e.Width, e.Height);
+        Renderer.Camera?.SetViewport(e.Width, e.Height);
     });
+}
+```
+
+The scene's injected `UICanvas` does not follow window resizes unless you opt in. Set `AutoResizeToWindow = true` once and it tracks the window for you. To size it yourself, assign `ScreenSize` instead:
+
+```csharp
+// In the scene constructor: public GameScene(UICanvas canvas) => _canvas = canvas;
+protected override void OnEnter()
+{
+    _canvas.AutoResizeToWindow = true;
+
+    // Or, from your own resize handler:
+    // _canvas.ScreenSize = new Vector2(e.Width, e.Height);
 }
 ```
 
@@ -100,13 +110,13 @@ protected override void OnEnter()
 {
     _focusLostSubscription = _eventBus.Subscribe<WindowFocusLostEvent>(_ =>
     {
-        Game.IsPaused = true;
+        World.IsPaused = true;
         Audio.PauseMusic();
     });
 
     _focusGainedSubscription = _eventBus.Subscribe<WindowFocusGainedEvent>(_ =>
     {
-        Game.IsPaused = false;
+        World.IsPaused = false;
         Audio.ResumeMusic();
     });
 }

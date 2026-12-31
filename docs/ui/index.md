@@ -37,7 +37,16 @@ public class MenuScene : Scene
 
         return Task.CompletedTask;
     }
+}
+```
 
+The engine updates the scene's canvas, renders it before `OnRenderUI` and feeds it input. The scene only adds components.
+
+!!! note "Changed in 2.0"
+    In 1.x each scene had to call `_canvas.Update(...)` and `_canvas.Render(...)` itself. In 2.0 the engine does it, so that code now runs twice and every click is handled twice. Delete it:
+
+    ```csharp
+    // 1.x: remove from your scene
     protected override void OnUpdate(GameTime gameTime)
     {
         _canvas.Update((float)gameTime.DeltaTime);
@@ -47,8 +56,15 @@ public class MenuScene : Scene
     {
         _canvas.Render(Renderer);
     }
-}
-```
+    ```
+
+    To keep the old code for a while, set the obsolete `AutoWireUICanvas` option to `false`. It is removed in 3.0:
+
+    ```csharp
+    builder.Configure(options => options.AutoWireUICanvas = false);
+    ```
+
+    See [UICanvas](canvas.md#game-loop-integration) and [What's New in 2.0](../whats-new/v-2.0.md).
 
 ---
 
@@ -67,8 +83,8 @@ public class MenuScene : Scene
 | Guide | Description |
 |---|---|
 | **[Quick Reference](components.md)** | All components at a glance |
-| **[Button](button.md)** | UIButton: states, textures, focus |
-| **[Label & Rich Text](label.md)** | UILabel, UIRichTextLabel: BBCode, wrapping, shadows |
+| **[Button](button.md)** | UIButton: states, textures, icons, focus |
+| **[Label & Rich Text](label.md)** | UILabel, UIRichTextLabel: BBCode, wrapping, alignment, outlines, shadows |
 | **[Image](image.md)** | UIImage: tint, rotation, source rect, animation |
 | **[Text Input & Area](text-input.md)** | UITextInput, UITextArea: selection, undo, password |
 | **[Slider & SpinBox](slider.md)** | UISlider, UISpinBox: orientation, step, labels |
@@ -109,13 +125,9 @@ public class MenuScene : Scene
 
 ### UICanvas
 
-The `UICanvas` manages all UI elements for a scene:
+The `UICanvas` manages all UI elements for a scene. `AddBrine2D()` registers it as a scoped service, so each scene gets its own canvas through constructor injection:
 
 ```csharp
-// Register as scoped (per-scene)
-builder.Services.AddUICanvas();
-
-// Inject in scene
 public class MenuScene : Scene
 {
     private readonly UICanvas _canvas;
@@ -128,6 +140,7 @@ public class MenuScene : Scene
 ```
 
 **Benefits:**
+- Updated and rendered by the engine
 - Automatic input handling
 - Z-ordering (layers)
 - Lifecycle management
@@ -143,9 +156,9 @@ Brine2D includes **25+ production-ready UI components**:
 
 | Component | Description |
 |-----------|-------------|
-| **UIButton** | Clickable button with text and optional nine-slice textures |
-| **UILabel** | Static or dynamic text |
-| **UIRichTextLabel** | BBCode-formatted text with alignment, shadows, and wrapping |
+| **UIButton** | Clickable button with text, an optional icon and optional nine-slice textures |
+| **UILabel** | Static or dynamic text, with alignment, outline and shadow |
+| **UIRichTextLabel** | BBCode-formatted text with alignment, outline, shadows, and wrapping |
 | **UITextInput** | Single-line text entry with selection, undo/redo, and password mode |
 | **UITextArea** | Multi-line text editor with selection, scrolling, and undo/redo |
 | **UISlider** | Value slider with optional label and step snapping |
@@ -302,18 +315,19 @@ _canvas.Add(menu);
 
 ## Input Layers
 
-The `UICanvas` implements `IInputLayer` and should be registered so it can consume input before game logic:
+The `UICanvas` implements `IInputLayer` (priority 1000). The engine registers each scene's canvas with the `InputLayerManager`, so it consumes input before game logic without any setup. A scene can ask whether the UI took the input this frame:
 
 ```csharp
-protected override Task OnLoadAsync(CancellationToken ct)
+protected override void OnUpdate(GameTime gameTime)
 {
-    // Register canvas as a high-priority input layer (priority 1000)
-    _inputLayerManager.RegisterLayer(_canvas);
-
-    // Build UI...
-    return Task.CompletedTask;
+    if (!UIConsumedMouse && Input.IsMouseButtonPressed(MouseButton.Left))
+    {
+        Shoot();
+    }
 }
 ```
+
+`UIConsumedMouse`, `UIConsumedKeyboard` and `UIConsumedGamepad` also work from `OnFixedUpdate`.
 
 When a `UIDialog` is open it automatically blocks input to anything below it. When the dialog closes, normal input resumes.
 
@@ -339,15 +353,9 @@ protected override Task OnLoadAsync(CancellationToken ct)
     return Task.CompletedTask;
 }
 
-protected override void OnUpdate(GameTime gameTime)
-{
-    _canvas.Update((float)gameTime.DeltaTime);
-}
-
 protected override void OnRender(GameTime gameTime)
 {
-    DrawGameObjects();
-    _canvas.Render(Renderer); // UI renders on top
+    DrawGameObjects(); // the engine renders the UI on top
 }
 ```
 
@@ -355,8 +363,8 @@ protected override void OnRender(GameTime gameTime)
 
 ### ❌ DON'T
 
-1. **Don't skip `Update()`**: animations, tooltips, and toasts need it
-2. **Don't skip `Render()`**: nothing will appear
+1. **Don't call `Update()` or `Render()` on the scene's canvas**: the engine already does, and doing it again runs everything twice
+2. **Don't hit-test the UI by position to avoid click-through**: check `UIConsumedMouse`
 3. **Don't hardcode positions**: use anchors or layout panels for different screen sizes
 
 ```csharp
@@ -366,8 +374,7 @@ var button = new UIButton("Play", new Vector2(640, 360), new Vector2(100, 40));
 // ✅ Good: anchored to center
 var button = new UIButton("Play", Vector2.Zero, new Vector2(100, 40))
 {
-    Anchor = UIAnchor.MiddleCenter,
-    AnchorOffset = new Vector2(-50, -20)
+    Anchor = UIAnchor.MiddleCenter
 };
 ```
 
@@ -416,6 +423,8 @@ _canvas.Add(label);
 // UICanvas resolves the anchor position automatically during Render
 ```
 
+Anchors are size-aware: `Center`, `Right` and `Bottom` anchors place the component's own center or edge on the anchor point, so `AnchorOffset` is a plain offset from there. See [Positioning & Anchoring](positioning.md).
+
 ---
 
 ## Troubleshooting
@@ -426,13 +435,12 @@ _canvas.Add(label);
 
 **Solutions:**
 
-1. **Check `Update()` is called:**
+1. **Check the canvas is the one DI provided:**
+
+The engine only updates and feeds input to the `UICanvas` injected into the scene. A canvas created with `new UICanvas(...)` is ignored.
 
 ```csharp
-protected override void OnUpdate(GameTime gameTime)
-{
-    _canvas.Update((float)gameTime.DeltaTime);  // Must be called!
-}
+public MenuScene(UICanvas canvas) => _canvas = canvas;
 ```
 
 2. **Verify the component is added:**
@@ -441,11 +449,7 @@ protected override void OnUpdate(GameTime gameTime)
 _canvas.Add(button);  // Don't forget!
 ```
 
-3. **Register the canvas as an input layer:**
-
-```csharp
-_inputLayerManager.RegisterLayer(_canvas);
-```
+3. **Check `Brine2DOptions.AutoWireUICanvas` has not been set to `false`:** it is obsolete and turns off the engine's canvas wiring.
 
 4. **Check Z-order: the topmost element receives input first:**
 
@@ -462,14 +466,7 @@ _canvas.Add(button);      // Higher (receives input first)
 
 **Solutions:**
 
-1. **Check `Render()` is called:**
-
-```csharp
-protected override void OnRender(GameTime gameTime)
-{
-    _canvas.Render(Renderer);  // Must be called!
-}
-```
+1. **Check the canvas is the one DI provided.** The engine renders only the injected `UICanvas`, and only while `AutoWireUICanvas` is left at its default of `true`.
 
 2. **Check coordinates are on screen:**
 

@@ -16,13 +16,11 @@ graph LR
     A["Moving Sprites"] --> B["Animation System"]
     B --> C["Collision Detection"]
     C --> D["Platformer"]
-    C --> E["Top-Down Adventure"]
 
     style A fill:#1e3a5f,stroke:#569cd6,stroke-width:2px,color:#fff
 style B fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
 style C fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
 style D fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
-style E fill:#2d5016,stroke:#4ec9b0,stroke-width:2px,color:#fff
 ```
 
 ---
@@ -36,7 +34,7 @@ Learn the fundamentals of sprite rendering in Brine2D. You'll load textures, dra
 
 **What you'll learn:**
 
-- Loading textures with `ITextureLoader`
+- Loading textures with `IAssetLoader`
 - Drawing sprites at screen positions
 - Handling keyboard input for movement
 - Using delta time for frame-rate independent motion
@@ -54,10 +52,10 @@ Master Brine2D's sprite animation system. Create walking, running, and action an
 
 **What you'll learn:**
 
-- Loading sprite sheets
+- Loading sprite sheets or Aseprite exports
 - Creating `AnimationClip` objects
-- Using `SpriteAnimator` to play animations
-- Switching between animations (walk, run, jump)
+- Using `AnimatorComponent` to play animations
+- Switching between animations with a state machine
 - Controlling animation speed and looping
 
 **Prerequisites:** [Moving Sprites](moving-sprites.md)
@@ -78,82 +76,54 @@ Implement collision detection and response using Brine2D's collision system. Bui
 
 **What you'll learn:**
 
-- Understanding `CollisionSystem`
-- Creating `BoxCollider` and `CircleCollider` shapes
-- Detecting collisions between objects
-- Implementing collision response (blocking, sliding)
-- Building a coin collection system
+- Understanding `Box2DPhysicsSystem` and `PhysicsBodyComponent`
+- Creating box, circle and capsule shapes
+- Reacting to collisions and triggers
+- Using collision layers
+- Attaching extra sensor shapes to a body
 
 **Prerequisites:** [Animation System](animations.md)
 
 **Key Concepts:**
 
-- Collision shapes (boxes and circles)
-- Collision detection algorithms
-- Separation and penetration
-- Trigger vs solid collisions
+- Collision shapes (boxes, circles and capsules)
+- Static, dynamic and kinematic bodies
+- Contact events and triggers
+- Collision layers and masks
 
 ---
 
 ### [Building a Platformer](platformer.md)
 **Difficulty:** Intermediate | **Time:** 45 minutes
 
-Create a complete 2D platformer with jumping, gravity, and platform collision. This tutorial combines everything you've learned.
+Create a 2D platformer with a kinematic character controller, jumping, terrain, one-way platforms and moving platforms.
 
 **What you'll learn:**
 
-- Implementing gravity and jumping
-- Platform collision (top-only platforms)
-- Tilemap loading with Tiled
-- Camera following the player
-- Parallax scrolling backgrounds
-- Game state management (lives, score)
+- Moving a `KinematicCharacterBody` with `MoveAndSlide`
+- Gravity and jumping
+- Static terrain, including chain shapes for curved ground
+- One-way and moving platforms
+- Landing and airborne events
 
 **Prerequisites:** [Collision Detection](collision.md)
 
 **Covers:**
 
-- Physics simulation (gravity, velocity, acceleration)
-- Tilemap rendering and collision
-- Camera systems with `Camera2D`
-- Scene management for multiple levels
-
----
-
-### [Top-Down Adventure](top-down.md)
-**Difficulty:** Intermediate | **Time:** 45 minutes
-
-Build a top-down adventure game with 8-directional movement, NPCs, and dialogue. Perfect for RPG-style games.
-
-**What you'll learn:**
-
-- 8-directional movement and animation
-- NPC interaction system
-- Dialogue boxes with text rendering
-- Inventory management
-- Tilemap-based world design
-- Trigger zones and events
-
-**Prerequisites:** [Collision Detection](collision.md)
-
-**Covers:**
-
-- Grid-based movement
-- State machines for NPCs
-- UI system for dialogue
-- Event-driven interactions
+- `Box2DPhysicsSystem` and the kinematic character systems
+- Collision layers for terrain, platforms and the player
+- Fixed-timestep movement in `OnFixedUpdate`
 
 ---
 
 ## Tutorial Code
 
-All tutorial code is available in the [samples/BasicGame](https://github.com/CrazyPickleStudios/Brine2D/tree/main/samples/BasicGame) directory:
+The engine repository includes runnable projects you can compare against:
 
-- `AnimationDemoScene.cs` - Animation system demo
-- `CameraDemoScene.cs` - Camera following and zoom
-- `CollisionDemoScene.cs` - Collision detection and UI
+- `samples/GettingStarted` has four small projects: HelloBrine, SceneBasics, DependencyInjection and InputAndText
+- `samples/FeatureDemos` is a menu of twelve demos, described in [FeatureDemos](../samples/feature-demos.md)
 
-You can run these demos to see the final results before starting each tutorial.
+Run a project from the repository root with `dotnet run --project <path>`.
 
 ---
 
@@ -179,15 +149,12 @@ Logger.LogInformation("Player collided with {Object}", collision.Name);
 
 ### 4. **Read the API Docs**
 Each tutorial references API documentation. Open them side-by-side:
-- [Core API](../api/core.md)
-- [Rendering API](../api/rendering.md)
-- [Input API](../api/input.md)
+- [API Reference](../api/index.md)
 
 ### 5. **Ask Questions**
 Stuck? Check out:
-- [Common Issues](../getting-started/troubleshooting.md)
+- [Getting Started](../getting-started/index.md)
 - [GitHub Discussions](https://github.com/CrazyPickleStudios/Brine2D/discussions)
-- [Discord Community](https://discord.gg/brine2d) *(coming soon)*
 
 ---
 
@@ -196,9 +163,7 @@ Stuck? Check out:
 Once you've completed these tutorials, you'll be ready to:
 
 1. **Build Your Own Game** - You have all the tools!
-2. **Explore Advanced Guides** - Check out [Guides](../guides/index.md) for deeper topics
-3. **Study the Samples** - See [Samples](../samples/index.md) for complete game examples
-4. **Contribute** - Help improve Brine2D! See [Contributing](../contributing/index.md)
+2. **Study the Samples** - See [Samples](../samples/index.md) for complete game examples
 
 ---
 

@@ -22,6 +22,33 @@ public class GameScene : Scene
 
 ---
 
+## Asset Paths
+
+A relative path resolves against `AssetOptions.BasePath`. It defaults to `AppContext.BaseDirectory`, the folder the game runs from, which is the build output folder. The current working directory is not used, so `dotnet run --project Game` works from any folder as long as your assets are copied to the output folder (see [Project Setup](index.md#project-setup)).
+
+| Path | Result |
+|------|--------|
+| `"assets/images/player.png"` | Resolved against `BasePath` |
+| `"C:\Games\Content\player.png"` or `"/opt/game/player.png"` | Rooted, used as given |
+
+To keep content somewhere else, set `BasePath`. A relative value is resolved against `AppContext.BaseDirectory`, and an absolute value is used as given:
+
+```csharp
+builder.Configure(options =>
+{
+    options.Assets.BasePath = "Content";
+});
+```
+
+`BasePath` applies to textures, sounds, music, fonts, tilemaps, Aseprite files, [texture atlas](../rendering/texture-atlasing.md) inputs, `RenderingOptions.FallbackFontPaths` and `SDL3ShaderLoader.LoadFromFileAsync`. Tiled tileset images and external tilesets are relative to the map file that references them.
+
+Backslashes are converted to forward slashes. The cache compares paths ignoring case, so `"Assets/Player.png"` and `"assets/player.png"` share one entry, but the file is opened with the casing you passed. On a case-sensitive file system such as Linux the file name must still match exactly, so `startButton.png` loads as `startButton.png`.
+
+!!! note "Changed in 2.0"
+    In 1.x, relative paths were resolved against the current working directory. A game that depended on that must now copy its assets to the output folder, or point `BasePath` at them.
+
+---
+
 ## Loading by Type
 
 ### Textures
@@ -116,6 +143,12 @@ protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>
 | `.wav` `.mp3` `.flac` `.aac` | Sound | `GetOrLoadSoundAsync` |
 | `.ogg` | Music | `GetOrLoadMusicAsync` |
 | `.ttf` `.otf` | Font | `GetOrLoadFontAsync` |
+
+---
+
+## Headless Mode
+
+With `Headless = true` the loader returns stub assets with no pixels or audio, but a texture reports the real size read from its file header (PNG, JPEG, GIF, BMP, WebP, QOI and TGA). A missing or unrecognised file reports 1x1. See [Headless Mode](../rendering/choosing-renderer.md#headless-mode).
 
 ---
 

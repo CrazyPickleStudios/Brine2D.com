@@ -110,7 +110,7 @@ To draw game objects between layers, check `ZOrder` on the layers you care about
 
 Image layers (full-image backgrounds and foregrounds) are **not rendered automatically**. `TilemapSystem` only draws tile layers.
 
-To render an image layer, load the image yourself and draw it using the layer's parallax and offset values:
+To render an image layer, load the image yourself and draw it using the layer's parallax and offset values. `ImagePath` is already a full path, resolved relative to the map file:
 
 ```csharp
 // In OnLoadAsync:
@@ -146,6 +146,33 @@ Animated tiles are driven automatically by `TilemapAnimator`. You don't need to 
 ## Tile Flipping
 
 Tiles flipped in Tiled (horizontal, vertical, diagonal/rotation) are rendered correctly. The diagonal flip encodes 90° rotations in Tiled's format and is handled automatically.
+
+---
+
+## Tileset Edge Padding
+
+When a tileset texture loads, `TilemapRenderer` repeats each tile's edge pixels outward by `TilesetExtrude` pixels (default `1`). This keeps neighbouring tiles from bleeding into each other when the camera sits at a fractional position or the zoom is not a whole number, which otherwise shows up as thin seams between tiles.
+
+Padding applies to sheet tilesets and to the packed images of image-collection tilesets. It is only done when the texture loader supports it (the default SDL3 loader does); otherwise the tileset image is used as authored. The tile source rects the renderer uses account for the padding, so you do not need to change anything in Tiled.
+
+!!! note "Changed in 2.0"
+    Padding is on by default. A tileset you already padded by hand (extra border pixels between tiles) is padded twice and will look wrong. Set `TilesetExtrude` to `0` for those tilesets.
+
+`TilesetExtrude` is a property of `TilemapRenderer`. `TilemapSystem` creates its own renderer and does not expose the property, so it always uses the default of `1`. To change it, drive a `TilemapRenderer` yourself:
+
+```csharp
+var tilemapRenderer = new TilemapRenderer { TilesetExtrude = 0 };
+await tilemapRenderer.LoadTilesetAsync(tilemap, textureLoader, ct);
+
+// Every frame:
+tilemapRenderer.Render(tilemap, renderer, camera, animator, positionOffset);
+
+// On teardown:
+tilemapRenderer.UnloadAll(textureLoader);
+tilemapRenderer.Dispose();
+```
+
+The value is read when each tileset loads, so set it before calling `LoadTilesetAsync`.
 
 ---
 

@@ -7,7 +7,7 @@ description: End-to-end walkthrough of Brine2D's hybrid ECBS — entities, compo
 
 This guide walks through the four concepts of Brine2D's **hybrid ECBS** model — Components, Behaviors, Systems, and Entities — with working code for each.
 
-**Prerequisites:** Completed [Quick Start](../../getting-started/quickstart.md) and basic C# knowledge.
+**Prerequisites:** Completed [Quick Start](../getting-started/quickstart.md) and basic C# knowledge.
 
 ---
 
@@ -130,6 +130,8 @@ public override int UpdateOrder      => 10;   // lower runs first; default 0
 public override int FixedUpdateOrder => 0;
 public override int RenderOrder      => 0;
 ```
+
+When `World.IsPaused` is `true`, behaviors skip `Update` and `FixedUpdate` but still `Render`. Override `RunsWhenPaused` to return `true` for a behavior that must keep running, such as one that drives a pause menu. See [Pausing the World](systems.md#pausing-the-world).
 
 **React to component changes:**
 

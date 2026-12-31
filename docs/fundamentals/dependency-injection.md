@@ -172,7 +172,7 @@ public class PlayerMovementBehavior : Behavior
         _input = input;
     }
 
-    protected override void Update(GameTime gameTime)
+    public override void Update(GameTime gameTime)
     {
         if (_input.IsKeyDown(Key.W))
         {
@@ -239,8 +239,8 @@ builder.Services.AddSingleton<GameState>(); // Don't forget!
 Change from Singleton to Scoped:
 
 ```csharp
-builder.Services.AddSingleton<CollisionSystem>(); // ❌ Persists forever
-builder.Services.AddScoped<CollisionSystem>();     // ✅ Fresh per scene
+builder.Services.AddSingleton<LevelState>(); // ❌ Persists forever
+builder.Services.AddScoped<LevelState>();     // ✅ Fresh per scene
 ```
 
 ---

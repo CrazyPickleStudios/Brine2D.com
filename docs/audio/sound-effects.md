@@ -13,7 +13,7 @@ For a quick introduction to audio in general, see [Getting Started](getting-star
 
 ## Loading Sound Effects
 
-Sound effects are loaded through `ISoundLoader` (part of `IAudioService`). All loaded sounds are cached — loading the same path twice returns the cached instance.
+Sound effects are loaded through `IAssetLoader.GetOrLoadSoundAsync`. Loaded sounds are cached, so loading the same path twice returns the cached instance. `ISoundLoader.LoadSoundAsync` is the lower-level loader underneath and does not cache.
 
 ```csharp
 public class GameScene : Scene
@@ -84,7 +84,7 @@ Audio.PlaySound(
     volume: 0.8f,       // 0.0 – 1.0 (default: 1.0)
     loops: 0,           // 0 = play once, -1 = loop forever, n = play n+1 times
     pan: -0.5f,         // -1.0 (left) to 1.0 (right), 0.0 = center
-    pitch: 1.2f,        // 0.5 = half speed, 1.0 = normal, 2.0 = double speed
+    pitch: 1.2f,        // 0.25 to 4.0 (clamped), 1.0 = normal, 2.0 = double speed
     priority: 5,        // higher = harder to evict (default: 0)
     bus: "sfx"          // optional bus name for group control
 );
@@ -131,7 +131,7 @@ Audio.SetTrackVolume(track, 0.5f);
 // Pan (-1.0 left to 1.0 right)
 Audio.SetTrackPan(track, -0.3f);
 
-// Pitch (0.5 – 2.0)
+// Pitch (0.25 to 4.0)
 Audio.SetTrackPitch(track, 1.5f);
 
 // Volume and pan together (slightly more efficient than two separate calls)
@@ -162,13 +162,37 @@ Audio.TagTrack(track, "player");
 Control all playing sounds at once:
 
 ```csharp
-// Pause/resume everything (e.g., when opening a pause menu)
+// Pause/resume every sound effect track
 Audio.PauseAllSounds();
 Audio.ResumeAllSounds();
+
+// Pause the sounds that are playing now, and later resume only those
+Audio.SuspendSounds();
+Audio.ResumeSuspendedSounds();
 
 // Stop everything
 Audio.StopAllSounds();
 ```
+
+`PauseAllSounds` and `ResumeAllSounds` act on every sound effect track, so `ResumeAllSounds` also resumes a track you paused yourself. `SuspendSounds` skips tracks that are already paused, individually or through a paused bus, and `ResumeSuspendedSounds` resumes only the tracks it paused. Sounds started after `SuspendSounds` keep playing. Music is not affected by any of these.
+
+Use the suspend pair for a pause menu, so a sound you had paused on purpose stays paused when the menu closes. Calling `PauseAllSounds` clears the list `SuspendSounds` built.
+
+!!! note "Custom players"
+    A custom `IAudioPlayer` implementation must implement `SuspendSounds` and `ResumeSuspendedSounds`.
+
+### Pausing with the World
+
+`AudioSystem` keeps running while `World.IsPaused` is `true` (see [Pausing the World](../ecs/systems.md#pausing-the-world)), so sources still respond to triggers and a pause menu can play its own sounds. To pause sound effects along with the world, turn on `PauseSoundsWhenWorldPaused`. It is off by default.
+
+```csharp
+protected override void OnEnter()
+{
+    World.GetSystem<AudioSystem>()!.PauseSoundsWhenWorldPaused = true;
+}
+```
+
+When the world pauses, the sound effects that are playing are suspended. When it resumes, only those sounds resume. Individually paused tracks and paused buses stay as they were, music keeps playing, and sounds started while the world is paused are not suspended.
 
 ### Bus Control
 
@@ -259,9 +283,9 @@ These properties are shared with `MusicSourceComponent`:
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `Volume` | `float` | `1.0` | Base volume (0.0 – 1.0) |
-| `Pitch` | `float` | `1.0` | Playback pitch (0.5 – 2.0) |
+| `Pitch` | `float` | `1.0` | Playback pitch (0.25 to 4.0) |
 | `Priority` | `int` | `0` | Track priority for eviction |
-| `Bus` | `string?` | `null` | Bus name for group control |
+| `Bus` | `string` | `"sfx"` | Bus name for group control (`"music"` on `MusicSourceComponent`) |
 | `PlayOnEnable` | `bool` | `false` | Auto-play when entity is enabled |
 | `LoopCount` | `int` | `0` | 0 = once, -1 = forever, n = n+1 times |
 
@@ -294,14 +318,14 @@ source.TriggerResume = true;   // resume next frame
 |---|---|---|---|
 | `SoundEffect` | `ISoundEffect?` | `null` | The sound to play |
 | `EnableSpatialAudio` | `bool` | `false` | Enable distance/pan calculations |
-| `MinDistance` | `float` | `100` | Distance at which volume starts to fall off |
-| `MaxDistance` | `float` | `800` | Distance at which the sound is silent |
+| `MinDistance` | `float` | `50` | Distance at which volume starts to fall off |
+| `MaxDistance` | `float` | `500` | Distance at which the sound is silent |
 | `RolloffFactor` | `float` | `1.0` | How quickly volume drops with distance |
 | `SpatialBlend` | `float` | `1.0` | 0 = fully non-spatial, 1 = fully spatial |
 | `DopplerFactor` | `float` | `0.0` | Doppler pitch shift intensity |
 | `MaxConcurrentInstances` | `int` | `0` | Max simultaneous plays (0 = unlimited) |
 | `PitchVariation` | `float` | `0.0` | Random pitch offset per play (±) |
-| `VolumeVariation` | `float` | `0.0` | Random volume offset per play (±) |
+| `VolumeVariation` | `float` | `0.0` | Random volume reduction per play (up to this fraction) |
 | `FadeInDuration` | `float` | `0.0` | Fade-in time in seconds |
 | `FadeOutDuration` | `float` | `0.0` | Fade-out time in seconds |
 | `TriggerStopOldest` | `bool` | `false` | Stop oldest instance when `MaxConcurrentInstances` is exceeded |
@@ -313,7 +337,7 @@ entity.AddComponent<SoundEffectSourceComponent>(s =>
 {
     s.SoundEffect     = _assets.Footstep;
     s.PitchVariation  = 0.15f;   // ±15% random pitch each play
-    s.VolumeVariation = 0.1f;    // ±10% random volume each play
+    s.VolumeVariation = 0.1f;    // up to 10% quieter each play
     s.Priority        = 1;
 });
 ```

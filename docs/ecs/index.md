@@ -107,19 +107,21 @@ Behaviors are created via DI, attached to one entity, and participate in the Upd
 ### System — batch processing
 
 ```csharp
-public class GravitySystem : UpdateSystemBase
+public class FallComponent : Component
 {
-    public override int UpdateOrder => SystemUpdateOrder.Physics;
+    public float Speed { get; set; } = 120f;
+}
 
+public class FallSystem : UpdateSystemBase
+{
     public override void Update(IEntityWorld world, GameTime gameTime)
     {
         world.Query()
             .With<TransformComponent>()
-            .With<PhysicsBodyComponent>()
-            .ForEach<TransformComponent, PhysicsBodyComponent>((entity, t, body) =>
+            .With<FallComponent>()
+            .ForEach<TransformComponent, FallComponent>((entity, t, fall) =>
             {
-                body.Velocity += new Vector2(0, 980f) * (float)gameTime.DeltaTime;
-                t.Position    += body.Velocity        * (float)gameTime.DeltaTime;
+                t.Translate(new Vector2(0, fall.Speed * (float)gameTime.DeltaTime));
             });
     }
 }
@@ -169,7 +171,11 @@ These systems are added to every scene automatically:
 | `Box2DPhysicsSystem` | Fixed Update | 0 | Box2D physics simulation (no-op until bodies exist) |
 | `AnimationSystem` | Update | 400 | Sprite animation and state machines |
 | `CameraSystem` | Update | 500 | Camera follow and zoom |
+| `LifetimeSystem` | Update | 0 | Destroys entities with a `LifetimeComponent` when it runs out |
+| `PositionTweenSystem` | Update | 0 | Moves entities with a `PositionTweenComponent` |
 | `DebugRenderer` | Render | 1000 | Debug visualization (disabled by default) |
+
+Update systems pause with the world (`World.IsPaused`); `AudioSystem` is the exception and keeps running. See [Pausing the World](systems.md#pausing-the-world).
 
 Enable/disable or remove them from `OnEnter`:
 
