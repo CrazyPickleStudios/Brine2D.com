@@ -53,7 +53,7 @@ public class GameScene : Scene
 
 | Guide | Description | Level |
 |-------|-------------|-------|
-| **[Window Events](window-events.md)** | Handle window resize, focus, minimize, etc. | ? Beginner |
+| **[Window Events](window-events.md)** | Handle window resize, focus, minimize, etc. | Beginner |
 
 ---
 
@@ -184,7 +184,7 @@ public class Player
 
     public void Die()
     {
-        _gameManager.OnPlayerDied(this);  // ? Tight coupling
+        _gameManager.OnPlayerDied(this);  // Tight coupling
     }
 }
 
@@ -197,7 +197,7 @@ public class Player
 
     public void Die()
     {
-        _eventBus.Publish(new PlayerDiedEvent { ... });  // ? Decoupled
+        _eventBus.Publish(new PlayerDiedEvent { ... });  // Decoupled
     }
 }
 
@@ -238,7 +238,7 @@ _eventBus.Subscribe<WeaponFiredEvent>(e =>
 
 ## Best Practices
 
-### ? DO
+### DO
 
 1. **Dispose the Subscribe token in OnExit()** - Prevents memory leaks
 2. **Use IEventBus for decoupling** - Loose coupling between systems
@@ -247,7 +247,7 @@ _eventBus.Subscribe<WeaponFiredEvent>(e =>
 5. **Constructor-inject IEventBus** - It's already registered as a singleton for you
 
 ```csharp
-// ? Good pattern
+// Good pattern
 private IDisposable? _subscription;
 
 protected override void OnEnter()
@@ -268,7 +268,7 @@ private void OnWindowResized(WindowResizedEvent e)
 
 ---
 
-### ? DON'T
+### DON'T
 
 1. **Don't forget to dispose the subscription** - Memory leaks
 2. **Don't use for high-frequency events** - Performance overhead
@@ -277,20 +277,20 @@ private void OnWindowResized(WindowResizedEvent e)
 5. **Don't create circular event chains** - Stack overflow
 
 ```csharp
-// ? Bad - forgot to dispose the subscription
+// Bad - forgot to dispose the subscription
 protected override void OnEnter()
 {
     _eventBus.Subscribe<WindowResizedEvent>(OnWindowResized);
 }
 // OnExit missing the Dispose() call - memory leak!
 
-// ? Bad - high frequency
+// Bad - high frequency
 protected override void OnUpdate(GameTime gameTime)
 {
     _eventBus.Publish(new FrameUpdateEvent());  // 60 times per second - slow!
 }
 
-// ? Bad - circular events
+// Bad - circular events
 _eventBus.Subscribe<EventA>(e => _eventBus.Publish(new EventB()));
 _eventBus.Subscribe<EventB>(e => _eventBus.Publish(new EventA()));  // Stack overflow!
 ```
@@ -388,7 +388,7 @@ protected override void OnEnter()
 
 protected override void OnExit()
 {
-    _subscription?.Dispose();  // ? Prevents leak
+    _subscription?.Dispose();  // Prevents leak
 }
 ```
 
@@ -403,11 +403,11 @@ protected override void OnExit()
 1. **Check event type matches:**
 
 ```csharp
-// ? Different types won't match
+// Different types won't match
 _eventBus.Publish(new PlayerDiedEvent());
 _eventBus.Subscribe<EnemyDiedEvent>(e => { }); // Won't fire
 
-// ? Same type
+// Same type
 _eventBus.Publish(new PlayerDiedEvent());
 _eventBus.Subscribe<PlayerDiedEvent>(e => { }); // Will fire
 ```
@@ -444,15 +444,15 @@ running. If you're not seeing this behavior, check your logging configuration fo
 - Notify: O(n) - Iterate all subscribers (allocation-free on the hot path)
 
 **Recommendation:**
-- ? Use for infrequent events (player died, level complete)
-- ? Avoid for high-frequency events (every frame update)
+- Use for infrequent events (player died, level complete)
+- Avoid for high-frequency events (every frame update)
 
 ```csharp
-// ? Good - infrequent
+// Good - infrequent
 _eventBus.Publish(new LevelCompleteEvent());
 _eventBus.Publish(new PlayerDiedEvent());
 
-// ? Bad - every frame
+// Bad - every frame
 protected override void OnUpdate(GameTime gameTime)
 {
     _eventBus.Publish(new FrameUpdateEvent());  // 60 times per second!

@@ -18,9 +18,9 @@ sequenceDiagram
     participant S as Scene
     participant R as Renderer
     
-    Note over GL: Start Loop (60 FPS target)
+    Note over GL: Start Loop
     
-    loop Every Frame (~16.67ms)
+    loop Every Frame
         GL->>GL: Calculate Delta Time
         GL->>IN: Update() - Poll SDL Events
         IN->>GL: Input Ready
@@ -136,7 +136,7 @@ _sceneManager.Update(gameTime);
 
 ```mermaid
 graph TD
-    A["GameLoop.RunAsync()"] --> B["SceneManager.Update(gameTime)"]
+    A["GameLoop.Run()"] --> B["SceneManager.Update(gameTime)"]
     B --> C["CurrentScene.Update(gameTime)"]
     C --> D["OnUpdate(gameTime)"]
     
@@ -174,7 +174,7 @@ _sceneManager.Render(gameTime);
 
 ```mermaid
 graph TD
-    A["GameLoop.RunAsync()"] --> B["SceneManager.Render(gameTime)"]
+    A["GameLoop.Run()"] --> B["SceneManager.Render(gameTime)"]
     B --> C["CurrentScene.Render(gameTime)"]
     C --> D["OnRender(gameTime)"]
     
@@ -208,7 +208,7 @@ Since 1.3 the render step has more stages than the diagram shows. In order, a fr
 
 ### Phase 5: Frame Limiting
 
-**Purpose:** Maintain consistent frame rate (default 60 FPS)
+**Purpose:** Maintain a consistent frame rate when a target is set
 
 ```csharp
 var targetFrameTime = TimeSpan.FromSeconds(1.0 / TargetFramesPerSecond);
@@ -247,10 +247,10 @@ if (frameTime < targetFrameTime)
 
 ### Target Frame Rate
 
-Default: **60 FPS** (16.67ms per frame)
+Default: **uncapped** (`TargetFPS = 0`). Set a target to limit the frame rate:
 
 ```csharp
-public int TargetFramesPerSecond { get; set; } = 60;
+builder.Configure(options => options.Rendering.TargetFPS = 60);
 ```
 
 **Frame budgets:**
@@ -325,55 +325,51 @@ Speed is **always 200 pixels/second** regardless of frame rate!
 
 ## Game Loop Lifecycle
 
+The game loop is internal to the engine. You start it with `GameApplication.RunAsync<TScene>()`, configure it through options, and stop it with `IGameContext.RequestExit()`.
+
 ```mermaid
 stateDiagram-v2
-    [*] --> Created: GameLoop Constructor
-    Created --> Starting: RunAsync() Called
-    Starting --> Running: IsRunning = true
-    Running --> Running: Every Frame
-    Running --> Stopping: Stop() or Cancel
-    Stopping --> Stopped: IsRunning = false
+    [*] --> Created: Build()
+    Created --> Starting: RunAsync() called
+    Starting --> Running: First scene loaded
+    Running --> Running: Every frame
+    Running --> Stopping: RequestExit() or cancel
+    Stopping --> Stopped: Cleanup
     Stopped --> [*]
-    
-    Running --> Error: Exception
-    Error --> Stopping: Catch & Log
 ```
 
 ### Startup Sequence
 
 ```csharp
-var gameLoop = Services.GetRequiredService<IGameLoop>();
-
-// Start the loop
-await gameLoop.RunAsync(cancellationToken);
+await using var game = builder.Build();
+await game.RunAsync<GameScene>();
 ```
 
-**Initialization flow:**
+`RunAsync<TScene>()` starts a dedicated game thread, which:
 
-1. `GameApplication.RunAsync<TScene>()` called
-2. `GameEngine.InitializeAsync()` - Initialize subsystems
-3. `SceneManager.LoadSceneAsync<TScene>()` - Load first scene
-4. `GameLoop.RunAsync()` - **Start main loop**
+1. Starts the host and initializes the engine, including SDL
+2. Loads the first scene
+3. Runs the game loop until you exit
+
+The returned task completes when the game exits.
 
 ---
 
 ### Shutdown Sequence
 
 ```csharp
-// Graceful shutdown
-_gameContext.RequestExit();
-
-// Or force stop
-gameLoop.Stop();
+// From a scene
+Game.RequestExit();
 ```
 
+You can also cancel the `CancellationToken` you passed to `RunAsync`.
+
 **Cleanup:**
-1. Loop detects `_gameContext.IsRunning == false`
-2. Loop breaks out
-3. `finally` block executes
-4. `_stopwatch.Stop()`
-5. `IsRunning = false`
-6. Scene unloads (resources cleaned up)
+
+1. The loop finishes the current frame and exits
+2. The active scene is torn down
+3. Audio, the engine and the host are shut down
+4. The `RunAsync` task completes
 
 ---
 
@@ -381,28 +377,11 @@ gameLoop.Stop();
 
 **Important:** The game loop is **single-threaded** by design.
 
-### SDL3 Requirement
+### The Game Thread
 
-SDL3 **must** run on the main thread:
+SDL requires window and event operations to stay on one thread. `RunAsync` creates a dedicated game thread for this: SDL is initialized, events are polled and every frame is updated and rendered on that thread. It is not the thread that called `RunAsync`.
 
-```csharp
-public Task RunAsync<TScene>(CancellationToken ct) where TScene : IScene
-{
-    // Block synchronously to keep SDL on the same thread
-    _host.StartAsync(ct).GetAwaiter().GetResult();
-    
-    // Initialize game engine (SDL initialization)
-    engine.InitializeAsync(ct).GetAwaiter().GetResult();
-    
-    // Start game loop - MUST stay on this thread
-    gameLoop.RunAsync(ct).GetAwaiter().GetResult();
-}
-```
-
-**Why synchronous?**
-- SDL3 window/rendering must stay on main thread
-- Async/await can resume on different threads
-- `.GetAwaiter().GetResult()` blocks on current thread
+The loop itself is synchronous, because code after an `await` can resume on a different thread.
 
 ---
 
@@ -411,17 +390,17 @@ public Task RunAsync<TScene>(CancellationToken ct) where TScene : IScene
 You can still use async for loading:
 
 ```csharp
-protected override async Task OnLoadAsync(CancellationToken ct)
+protected override async Task OnLoadAsync(CancellationToken ct, IProgress<float>? progress = null)
 {
-    // CPU-bound work (parsing JSON) - can run on thread pool
+    // CPU-bound work (parsing JSON) - can run on the thread pool
     var data = await Task.Run(() => LoadHeavyData(), ct);
-    
-    // SDL work (texture creation) - back on main thread
-    _texture = await _assets.GetOrLoadTextureAsync("sprite.png", ct);
+
+    // The asset loader handles the GPU upload for you
+    _texture = await _assets.GetOrLoadTextureAsync("sprite.png", cancellationToken: ct);
 }
 ```
 
-**Rule:** SDL calls happen on main thread, but prep work can be parallel.
+**Rule:** Code after an `await` may resume on a thread-pool thread, so don't call SDL directly from it.
 
 ---
 
@@ -430,58 +409,21 @@ protected override async Task OnLoadAsync(CancellationToken ct)
 ### Change Target FPS
 
 ```csharp
-var gameLoop = Services.GetRequiredService<IGameLoop>();
-gameLoop.TargetFramesPerSecond = 120; // High refresh rate
-
-await gameLoop.RunAsync();
+builder.Configure(options => options.Rendering.TargetFPS = 120); // High refresh rate
 ```
 
 ### Uncapped Frame Rate
 
+The default is `0`, which means no frame limit. VSync, if enabled, still applies.
+
 ```csharp
-gameLoop.TargetFramesPerSecond = 0; // No limiting (vsync only)
+builder.Configure(options => options.Rendering.TargetFPS = 0);
 ```
 
 **Use cases:**
 - Benchmarking
-- Menu screens (don't need 60 FPS)
+- Letting VSync pace the game
 - High-refresh displays (120Hz, 144Hz)
-
----
-
-### Custom Game Loop
-
-You can implement your own:
-
-```csharp
-public class MyCustomGameLoop : IGameLoop
-{
-    public bool IsRunning { get; private set; }
-    public int TargetFramesPerSecond { get; set; } = 60;
-    
-    public async Task RunAsync(CancellationToken ct)
-    {
-        IsRunning = true;
-        
-        while (IsRunning && !ct.IsCancellationRequested)
-        {
-            // Your custom loop logic
-            
-            // 1. Input
-            // 2. Update
-            // 3. Render
-            // 4. Frame limit
-        }
-        
-        await Task.CompletedTask;
-    }
-    
-    public void Stop() => IsRunning = false;
-}
-
-// Register
-builder.Services.AddSingleton<IGameLoop, MyCustomGameLoop>();
-```
 
 ---
 
@@ -571,7 +513,7 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
 
 1. **Always use delta time** for movement/animation
    ```csharp
-   position += velocity * deltaTime;  // ? Good
+   position += velocity * deltaTime;  // Good
    ```
 
 2. **Keep Update and Render separate**
@@ -587,25 +529,25 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
 
 4. **Exit gracefully**
    ```csharp
-   _gameContext.RequestExit(); // ? Clean shutdown
+   _gameContext.RequestExit(); // Clean shutdown
    ```
 
 ### DON'T
 
 1. **Don't use fixed values**
    ```csharp
-   position += velocity; // ? Bad - frame-rate dependent
+   position += velocity; // Bad - frame-rate dependent
    ```
 
 2. **Don't do expensive work in Update**
    ```csharp
-   // ? Bad - loads every frame!
+   // Bad - loads every frame!
    OnUpdate(gameTime)
    {
        var texture = LoadTexture("sprite.png");
    }
    
-   // ? Good - load once
+   // Good - load once
    OnLoadAsync(ct)
    {
        _texture = await LoadTextureAsync("sprite.png", ct);
@@ -616,13 +558,13 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
    ```csharp
    OnUpdate(gameTime)
    {
-       _renderer.DrawRectangle(...); // ? Wrong phase!
+       _renderer.DrawRectangle(...); // Wrong phase!
    }
    ```
 
-4. **Don't block the main thread**
+4. **Don't block the game thread**
    ```csharp
-   Thread.Sleep(1000); // ? Freezes entire game!
+   Thread.Sleep(1000); // Freezes entire game!
    ```
 
 ---
@@ -677,7 +619,7 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
 **Solutions:**
 1. Disable triple buffering
 2. Optimize Update phase
-3. Input is polled first (? Brine2D does this)
+3. Input is polled first (Brine2D already does this)
 
 ---
 
@@ -685,8 +627,8 @@ var renderPosition = Vector2.Lerp(_previousPosition, _currentPosition, (float)al
 
 | Concept | Key Point |
 |---------|-----------|
-| **Loop Structure** | Input ? Update ? Render ? Limit |
-| **Frame Rate** | Default 60 FPS (16.67ms/frame) |
+| **Loop Structure** | Input, Update, Render, Limit |
+| **Frame Rate** | Uncapped by default; set `TargetFPS` to limit |
 | **Delta Time** | Essential for frame-rate independence |
 | **Threading** | Single-threaded (SDL3 requirement) |
 | **Phase Budget** | Input (1ms), Update (10ms), Render (5ms) |

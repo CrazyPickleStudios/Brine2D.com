@@ -10,11 +10,11 @@ Learn how to implement camera movement, zoom, rotation, and player following to 
 ## Overview
 
 A **camera** in 2D games defines what portion of the game world is visible on screen. Think of it like a virtual viewport that can:
-- ? **Move** - Pan around the world
-- ? **Zoom** - Get closer or farther from action
-- ? **Rotate** - Tilt the view (optional)
-- ? **Follow** - Track player smoothly
-- ? **Constrain** - Stay within world bounds
+- **Move** - Pan around the world
+- **Zoom** - Get closer or farther from action
+- **Rotate** - Tilt the view (optional)
+- **Follow** - Track player smoothly
+- **Constrain** - Stay within world bounds
 
 ```mermaid
 graph TD
@@ -42,9 +42,9 @@ graph TD
 
 ## Prerequisites
 
-- ? [Quick Start](../getting-started/quickstart.md) - Basic scene setup
-- ? [Rendering Overview](index.md) - Understand rendering
-- ? A player or other entity to follow
+- [Quick Start](../getting-started/quickstart.md) - Basic scene setup
+- [Rendering Overview](index.md) - Understand rendering
+- A player or other entity to follow
 
 ---
 
@@ -130,7 +130,7 @@ _renderer.DrawRectangle(100, 100, 50, 50, Color.Red);
 World Space (large):           Screen Space (viewport):
 +---------------------+       +-----------+
 |                     |       |           |
-|   Player @(500,300) |  ???  | Player    |
+|   Player @(500,300) |  -->  | Player    |
 |                     |       | (centered)|
 |  2000x2000 pixels   |       | 1280x720  |
 +---------------------+       +-----------+
@@ -443,7 +443,7 @@ Deadzone Visualization:
 |                  |
 +------------------+
 
-Player moves outside ? Camera follows
+Player moves outside, camera follows
 ```
 
 ---
@@ -799,11 +799,11 @@ protected override void OnRender(GameTime gameTime)
 _camera.LerpTo(_playerPosition, 5f * deltaTime); // Not 50f!
 
 // 2. Don't mix immediate and lerp
-// ? Bad
+// Bad
 _camera.Position = _playerPosition; // Instant
 _camera.LerpTo(_playerPosition, 5f * deltaTime); // Smooth
 
-// ? Good - pick one
+// Good - pick one
 _camera.LerpTo(_playerPosition, 5f * deltaTime);
 ```
 
@@ -871,23 +871,23 @@ protected override void OnRender(GameTime gameTime)
 
 1. **Don't update camera position multiple times per frame**
    ```csharp
-   // ? Bad - conflicts
+   // Bad - conflicts
    _camera.Position = _playerPosition;
    _camera.LerpTo(_target, 5f);
    ```
 
 2. **Don't forget delta time** in camera movement
    ```csharp
-   // ? Bad
+   // Bad
    _camera.LerpTo(_target, 5f);
    
-   // ? Good
+   // Good
    _camera.LerpTo(_target, 5f * deltaTime);
    ```
 
 3. **Don't use extreme zoom values** (causes rendering issues)
    ```csharp
-   // ? Bad
+   // Bad
    _camera.Zoom = 0.01f; // Too small
    _camera.Zoom = 100f;  // Too large
    ```
@@ -927,8 +927,8 @@ protected override void OnRender(GameTime gameTime)
 | **Smooth Follow** | `camera.LerpTo(target, 5f * dt)` | Smooth tracking |
 | **Zoom** | `camera.Zoom = 2.0f` | Get closer |
 | **Bounds** | `new CameraBounds(0, 0, w, h)` | Constrain view |
-| **Screen?World** | `camera.ScreenToWorld(pos)` | Mouse to world |
-| **World?Screen** | `camera.WorldToScreen(pos)` | World to screen |
+| **Screen to World** | `camera.ScreenToWorld(pos)` | Mouse to world |
+| **World to Screen** | `camera.WorldToScreen(pos)` | World to screen |
 
 ---
 
